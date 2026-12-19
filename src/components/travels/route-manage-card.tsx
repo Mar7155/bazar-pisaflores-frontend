@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, CalendarClock, Clock, Copy, Loader2, MapPin, Package, Pencil, Trash2, Users,
+  ArrowRight, CalendarClock, Clock, Copy, Loader2, MapPin, Package, Pencil, Archive, Users,
 } from "lucide-react";
 import { deleteTravelRoute, type TravelRoute } from "@/lib/api";
 import { appToast } from "@/lib/toast";
@@ -22,7 +22,7 @@ const ESTILO: Record<TravelRoute["status"], string> = {
   full:      "bg-accent/15 text-accent",
 };
 
-/** Dias que una ruta pasada sigue visible, para poder repetirla. */
+/** Dias que una ruta pasada sigue en la lista activa antes de archivarse. */
 export const DIAS_DE_GRACIA = 7;
 
 /** Cuenta las paradas guardadas, sin asumir que todas traen nombre. */
@@ -53,13 +53,13 @@ export function RouteManageCard({
     setBorrando(true);
     try {
       await deleteTravelRoute(businessId, route.id);
-      appToast.success("Ruta eliminada", {
-        description: `${route.origin_name} → ${route.dest_name}`,
+      appToast.success("Ruta archivada", {
+        description: "Queda guardada para que puedas repetirla cuando quieras.",
       });
       setConfirmando(false);
       router.refresh();
     } catch (err) {
-      appToast.error(err instanceof Error ? err.message : "No se pudo eliminar la ruta.");
+      appToast.error(err instanceof Error ? err.message : "No se pudo archivar la ruta.");
     } finally {
       setBorrando(false);
     }
@@ -117,8 +117,8 @@ export function RouteManageCard({
             <span>
               Esta salida ya pasó.{" "}
               {diasRestantes > 0
-                ? `Se borra en ${diasRestantes} día${diasRestantes !== 1 ? "s" : ""}, por si quieres repetirla.`
-                : "Está lista para borrarse."}
+                ? `Se archiva en ${diasRestantes} día${diasRestantes !== 1 ? "s" : ""}. No se pierde: podrás repetirla desde el archivo.`
+                : "Está lista para archivarse; seguirás pudiendo repetirla."}
             </span>
           </p>
         )}
@@ -144,8 +144,8 @@ export function RouteManageCard({
             onClick={() => setConfirmando(true)}
             className="flex min-h-12 items-center justify-center gap-1.5 rounded-lg border border-input text-sm font-bold text-destructive transition-colors hover:bg-destructive/10"
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Borrar
+            <Archive className="h-4 w-4" aria-hidden="true" />
+            Archivar
           </button>
         </div>
       </li>
@@ -153,14 +153,15 @@ export function RouteManageCard({
       <Dialog open={confirmando} onOpenChange={setConfirmando}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Eliminar esta ruta?</DialogTitle>
+            <DialogTitle>¿Archivar esta ruta?</DialogTitle>
             <DialogDescription>
-              Se borra <strong>{route.origin_name} → {route.dest_name}</strong> del{" "}
+              <strong>{route.origin_name} → {route.dest_name}</strong> del{" "}
               {new Date(route.departure_time).toLocaleString("es-MX", {
                 dateStyle: "long", timeStyle: "short",
               })}
-              . No se puede deshacer. Si solo quieres dejar de ofrecerla, edítala
-              y márcala como cancelada.
+              {" "}deja de aparecer para los viajeros, pero se guarda con sus
+              paradas y sus fotos. Podrás repetirla o restaurarla desde el
+              archivo cuando quieras.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -169,7 +170,7 @@ export function RouteManageCard({
               onClick={() => setConfirmando(false)}
               className="flex min-h-12 items-center justify-center rounded-lg border border-input px-4 text-base font-bold transition-colors hover:bg-muted"
             >
-              Conservarla
+              Dejarla activa
             </button>
             <button
               type="button"
@@ -178,7 +179,7 @@ export function RouteManageCard({
               className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-base font-bold text-destructive-foreground transition-colors hover:bg-destructive/90 disabled:opacity-50"
             >
               {borrando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Sí, eliminar
+              Sí, archivar
             </button>
           </DialogFooter>
         </DialogContent>

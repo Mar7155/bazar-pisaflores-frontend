@@ -73,17 +73,13 @@ export function RouteForm({ businessId, route, repeatFrom }: RouteFormProps) {
 
   // Costo y transportista viven dentro de `waypoints`, que es JSONB libre. La
   // tabla no tiene columnas propias para ellos todavia; ver los pendientes.
-  const extra = (base?.waypoints ?? {}) as { fare?: unknown; driver?: unknown };
-  const driverBase = (extra.driver ?? {}) as { name?: unknown; phone?: unknown };
+  // Columnas propias desde la migracion 007. El normalizador de api.ts ya cubre
+  // el respaldo de las rutas viejas que lo guardaban dentro de `waypoints`.
   const [costo, setCosto] = useState<string>(
-    typeof extra.fare === "number" && extra.fare > 0 ? String(extra.fare) : ""
+    base?.fare && Number(base.fare) > 0 ? String(Number(base.fare)) : ""
   );
-  const [chofer, setChofer] = useState<string>(
-    typeof driverBase.name === "string" ? driverBase.name : ""
-  );
-  const [telChofer, setTelChofer] = useState<string>(
-    typeof driverBase.phone === "string" ? driverBase.phone : ""
-  );
+  const [chofer, setChofer] = useState<string>(base?.driver_name ?? "");
+  const [telChofer, setTelChofer] = useState<string>(base?.driver_phone ?? "");
 
   const [mapa, setMapa] = useState<MapLibreGL.Map | null>(null);
   const [vista, setVista] = useState({
@@ -201,10 +197,11 @@ export function RouteForm({ businessId, route, repeatFrom }: RouteFormProps) {
     if (fechaInvalida) return;
 
     setGuardando(true);
-    const fare = costo.trim() === "" ? undefined : Number(costo);
-    const driver = chofer.trim() || telChofer.trim()
-      ? { name: chofer.trim(), phone: telChofer.trim() }
-      : undefined;
+    // null y no undefined: al editar, es asi como se BORRA un costo o un
+    // transportista que ya estaba guardado. undefined significaria "no tocar".
+    const fare = costo.trim() === "" ? null : Number(costo);
+    const driverName  = chofer.trim()    || null;
+    const driverPhone = telChofer.trim() || null;
     const datos = {
       origin_name: origen.name,
       origin_lat:  origen.lat,
@@ -213,7 +210,10 @@ export function RouteForm({ businessId, route, repeatFrom }: RouteFormProps) {
       dest_lat:    destino.lat,
       dest_lng:    destino.lng,
       departure_time: salida.toISOString(),
-      waypoints: { stops: paradasFijadas, geojson: trazo ?? [], fare, driver },
+      waypoints: { stops: paradasFijadas, geojson: trazo ?? [] },
+      fare,
+      driver_name:  driverName,
+      driver_phone: driverPhone,
       estimated_duration: minutos ?? undefined,
       available_seats: lugares,
       accepts_packages: paqueteria,

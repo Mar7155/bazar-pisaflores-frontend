@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { getImageUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { RouteArchive } from "@/components/travels/route-archive";
 import { RouteManageCard } from "@/components/travels/route-manage-card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import Image from "next/image";
@@ -23,7 +24,11 @@ const TRANSPORT_CATEGORY_ID = "a1000000-0000-0000-0000-000000000013";
 /** Mismo tope que aplica el backend al crear. Si cambia alla, cambia aqui. */
 const MAX_RUTAS_ACTIVAS = 20;
 
-function RoutesSection({ businessId, routes }: { businessId: string; routes: TravelRoute[] }) {
+function RoutesSection({
+  businessId, routes, archived,
+}: {
+  businessId: string; routes: TravelRoute[]; archived: TravelRoute[];
+}) {
   const activeRoutes = routes.filter(r => r.status === "active");
   const enElTope = activeRoutes.length >= MAX_RUTAS_ACTIVAS;
 
@@ -73,8 +78,8 @@ function RoutesSection({ businessId, routes }: { businessId: string; routes: Tra
           {/* El aviso aparece antes de llegar al tope, no al chocar con el */}
           {enElTope ? (
             <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
-              Llegaste al límite de {MAX_RUTAS_ACTIVAS} rutas activas. Elimina o
-              cancela alguna para poder publicar otra.
+              Llegaste al límite de {MAX_RUTAS_ACTIVAS} rutas activas. Archiva
+              o cancela alguna para poder publicar otra.
             </p>
           ) : activeRoutes.length >= MAX_RUTAS_ACTIVAS - 3 ? (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
@@ -90,6 +95,12 @@ function RoutesSection({ businessId, routes }: { businessId: string; routes: Tra
           </ul>
         </div>
       )}
+
+      <RouteArchive
+        businessId={businessId}
+        routes={archived}
+        enElTope={enElTope}
+      />
     </div>
   );
 }
@@ -108,9 +119,10 @@ export default async function DashboardBusinessPage({
   const isTransport = business.category_id === TRANSPORT_CATEGORY_ID;
 
   // Fetch condicional según categoría
-  const [productsBasic, travelRoutes] = await Promise.all([
+  const [productsBasic, travelRoutes, archivedRoutes] = await Promise.all([
     isTransport ? Promise.resolve({ data: [], total: 0, limit: 3, offset: 0 }) : getProductsByBusinessId(id, { limit: 3 }),
     isTransport ? getBusinessTravelRoutes(id) : Promise.resolve([]),
+    isTransport ? getBusinessTravelRoutes(id, { archived: true }) : Promise.resolve([]),
   ]);
 
   // N+1 solo para los 3 productos destacados (no transporte)
@@ -167,7 +179,11 @@ export default async function DashboardBusinessPage({
 
       {/* ── Contenido principal: productos o rutas según categoría ── */}
       {isTransport ? (
-        <RoutesSection businessId={id} routes={travelRoutes} />
+        <RoutesSection
+          businessId={id}
+          routes={travelRoutes}
+          archived={archivedRoutes}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex justify-between border-b border-border pb-4">

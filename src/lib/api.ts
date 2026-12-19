@@ -933,6 +933,12 @@ export interface TravelRoute {
   accepts_packages:    boolean;
   route_color:         string;
   status:              TravelRouteStatus;
+  /** Costo por lugar. NUMERIC llega como texto desde pg. */
+  fare:                string | null;
+  driver_name:         string | null;
+  driver_phone:        string | null;
+  /** Archivada: se puede repetir, pero no se publica. */
+  deleted_at:          string | null;
   created_at:          string;
   updated_at:          string;
   // Relación enriquecida desde el GET público
@@ -953,6 +959,26 @@ export interface CreateTravelRouteDTO {
   available_seats?:    number;
   accepts_packages?:   boolean;
   route_color?:        string;
+  /** null borra el valor guardado; omitirlo en un PATCH no lo toca. */
+  fare?:               number | null;
+  driver_name?:        string | null;
+  driver_phone?:       string | null;
+}
+
+/**
+ * Respaldo para las rutas guardadas antes de la migracion 007, cuando el costo
+ * y el transportista vivian dentro de `waypoints`. Se puede quitar cuando el
+ * JSON se limpie.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extraerDeWaypoints(raw: any, campo: "fare" | "driverName" | "driverPhone"): string | null {
+  const w = raw?.waypoints;
+  if (!w || typeof w !== "object") return null;
+  if (campo === "fare") return typeof w.fare === "number" ? String(w.fare) : null;
+  const d = w.driver;
+  if (!d || typeof d !== "object") return null;
+  const v = campo === "driverName" ? d.name : d.phone;
+  return typeof v === "string" && v ? v : null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -973,6 +999,10 @@ function normalizeTravelRoute(raw: any): TravelRoute {
     accepts_packages:   raw.accepts_packages ?? false,
     route_color:        raw.route_color ?? "#3b82f6",
     status:             raw.status ?? "active",
+    fare:               raw.fare ?? extraerDeWaypoints(raw, "fare"),
+    driver_name:        raw.driver_name  ?? extraerDeWaypoints(raw, "driverName"),
+    driver_phone:       raw.driver_phone ?? extraerDeWaypoints(raw, "driverPhone"),
+    deleted_at:         raw.deleted_at ?? null,
     created_at:         raw.created_at,
     updated_at:         raw.updated_at,
     businessName:       raw.businessName ?? raw.business_name ?? "",
@@ -993,6 +1023,7 @@ const travelRoutesMock: TravelRoute[] = [
     departure_time: new Date(Date.now() + 86_400_000).toISOString(),
     estimated_duration: 210, available_seats: 4, accepts_packages: true,
     route_color: "#14593c", status: "active",
+    fare: "250.00", driver_name: "Don Beto", driver_phone: "7711234567", deleted_at: null,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
   },
@@ -1004,6 +1035,7 @@ const travelRoutesMock: TravelRoute[] = [
     departure_time: new Date(Date.now() + 3 * 86_400_000).toISOString(),
     estimated_duration: 300, available_seats: 0, accepts_packages: true,
     route_color: "#b4471f", status: "active",
+    fare: null, driver_name: null, driver_phone: null, deleted_at: null,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
   },
@@ -1016,6 +1048,8 @@ const travelRoutesMock: TravelRoute[] = [
     departure_time: new Date(Date.now() - 2 * 86_400_000).toISOString(),
     estimated_duration: 150, available_seats: 3, accepts_packages: false,
     route_color: "#7c3aed", status: "active",
+    fare: "180.00", driver_name: "Chuy", driver_phone: "7719876543",
+    deleted_at: new Date(Date.now() - 86_400_000).toISOString(),
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
   },
@@ -1049,7 +1083,8 @@ export async function getTravelRoutes(opts?: {
 
   if (USE_MOCK) {
     await sleep(80);
-    let res = travelRoutesMock.filter(r => r.status === "active");
+    // Mismo filtro que el backend: activa, futura y NO archivada.
+    let res = travelRoutesMock.filter(r => r.status === "active" && !r.deleted_at);
     if (opts?.origin)      res = res.filter(r => r.origin_name.toLowerCase().includes(opts.origin!.toLowerCase()));
     if (opts?.destination) res = res.filter(r => r.dest_name.toLowerCase().includes(opts.destination!.toLowerCase()));
     if (opts?.accepts_packages) res = res.filter(r => r.accepts_packages);
@@ -1077,14 +1112,24 @@ export async function getTravelRoutes(opts?: {
   }
 }
 
-/** Obtiene todas las rutas de un negocio específico. */
-export async function getBusinessTravelRoutes(businessId: string): Promise<TravelRoute[]> {
+/**
+ * Rutas de un negocio. Por defecto las vivas; con `archived` el archivo, que es
+ * lo que alimenta "repetir viaje" de una ruta ya borrada.
+ */
+export async function getBusinessTravelRoutes(
+  businessId: string,
+  opts?: { archived?: boolean }
+): Promise<TravelRoute[]> {
+  const soloArchivadas = opts?.archived === true;
   if (USE_MOCK) {
     await sleep(80);
-    return travelRoutesMock.filter(r => r.business_id === businessId);
+    return travelRoutesMock.filter(
+      r => r.business_id === businessId && (soloArchivadas ? !!r.deleted_at : !r.deleted_at)
+    );
   }
   try {
-    const raw = await apiFetch<unknown>(`/travel-routes/${businessId}`);
+    const q = soloArchivadas ? "?archived=true" : "";
+    const raw = await apiFetch<unknown>(`/travel-routes/${businessId}${q}`);
     return extractArray<unknown>(raw).map(normalizeTravelRoute);
   } catch {
     return [];
@@ -1107,13 +1152,22 @@ export async function updateTravelRoute(
   return normalizeTravelRoute(raw);
 }
 
-/** Una sola ruta del negocio, para la pantalla de edición. */
+/**
+ * Una sola ruta del negocio, para editar o repetir.
+ *
+ * Busca tambien en el archivo: repetir un viaje archivado es justo el caso que
+ * el borrado suave viene a permitir, y si solo mirara las vivas no lo
+ * encontraria.
+ */
 export async function getBusinessTravelRoute(
   businessId: string,
   routeId: string
 ): Promise<TravelRoute | null> {
-  const rutas = await getBusinessTravelRoutes(businessId);
-  return rutas.find(r => r.id === routeId) ?? null;
+  const [vivas, archivadas] = await Promise.all([
+    getBusinessTravelRoutes(businessId),
+    getBusinessTravelRoutes(businessId, { archived: true }),
+  ]);
+  return [...vivas, ...archivadas].find(r => r.id === routeId) ?? null;
 }
 
 /** Actualiza el status de una ruta (active | completed | cancelled | full). */
@@ -1128,9 +1182,31 @@ export async function updateTravelRouteStatus(
   });
 }
 
-/** Elimina una ruta (hard delete). */
+/**
+ * Archiva una ruta. No la destruye: el backend hace borrado suave, asi que el
+ * trayecto, las paradas y las fotos siguen ahi para poder repetir el viaje.
+ */
 export async function deleteTravelRoute(businessId: string, routeId: string): Promise<void> {
   await apiFetch<void>(`/businesses/${businessId}/travel-routes/${routeId}`, {
     method: "DELETE",
   });
+}
+
+/** Devuelve una ruta archivada a la lista activa. */
+export async function restoreTravelRoute(
+  businessId: string,
+  routeId: string
+): Promise<TravelRoute> {
+  if (USE_MOCK) {
+    await sleep(120);
+    const ruta = travelRoutesMock.find(r => r.id === routeId);
+    if (!ruta) throw new Error("Ruta archivada no encontrada");
+    ruta.deleted_at = null;
+    return ruta;
+  }
+  const raw = await apiFetch<unknown>(
+    `/businesses/${businessId}/travel-routes/${routeId}/restore`,
+    { method: "POST" }
+  );
+  return normalizeTravelRoute(raw);
 }

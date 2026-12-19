@@ -16,12 +16,14 @@ function leerExtras(route: TravelRoute) {
   const stops = Array.isArray(w.stops)
     ? (w.stops as { name?: string; lat: number; lng: number }[])
     : [];
-  const driver = (w.driver ?? {}) as { name?: string; phone?: string };
+  // Las paradas siguen en `waypoints`, que es su sitio. El costo y el
+  // transportista ya vienen en columnas propias (migracion 007).
+  const fare = route.fare !== null ? Number(route.fare) : null;
   return {
     stops,
-    fare: typeof w.fare === "number" && w.fare > 0 ? w.fare : null,
-    driverName:  typeof driver.name  === "string" && driver.name  ? driver.name  : null,
-    driverPhone: typeof driver.phone === "string" && driver.phone ? driver.phone : null,
+    fare: fare !== null && Number.isFinite(fare) && fare > 0 ? fare : null,
+    driverName:  route.driver_name  || null,
+    driverPhone: route.driver_phone || null,
   };
 }
 
