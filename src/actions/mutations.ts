@@ -1,5 +1,6 @@
 "use server";
 
+import type { ImageEntityType } from "@/lib/api";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -30,7 +31,7 @@ import {
 // UPLOAD ACTIONS
 // -------------------------------------------------------
 export async function getPresignedUrlAction(
-  entityType: 'business' | 'product',
+  entityType: ImageEntityType,
   entityId: string,
   mimeType: string
 ): Promise<{ url?: string; key?: string; error?: string }> {
@@ -46,7 +47,7 @@ export async function getPresignedUrlAction(
 export async function confirmUploadAction(
   businessId: string,
   productId: string | undefined,
-  entityType: 'business' | 'product',
+  entityType: ImageEntityType,
   s3Key: string,
   isCover: boolean = false
 ): Promise<{ error?: string }> {
@@ -56,6 +57,9 @@ export async function confirmUploadAction(
     // Revalidar las rutas correspondientes
     if (entityType === 'product' && productId) {
       revalidatePath(`/dashboard/businesses/${businessId}/products/${productId}`);
+    } else if (entityType === 'travel_route' && productId) {
+      revalidatePath(`/dashboard/businesses/${businessId}/routes/${productId}`);
+      revalidatePath(`/travels/${productId}`);
     } else {
       revalidatePath(`/dashboard/businesses/${businessId}/settings`);
     }
@@ -221,12 +225,15 @@ export async function deleteImageAction(
   businessId: string,
   productId: string | undefined, // undefined if it's for the business itself
   imageId: string,
-  entityType: 'business' | 'product'
+  entityType: ImageEntityType
 ): Promise<{ error?: string }> {
   try {
     await deleteImage(imageId, entityType);
     if (entityType === 'product' && productId) {
       revalidatePath(`/dashboard/businesses/${businessId}/products/${productId}`);
+    } else if (entityType === 'travel_route' && productId) {
+      revalidatePath(`/dashboard/businesses/${businessId}/routes/${productId}`);
+      revalidatePath(`/travels/${productId}`);
     } else {
       revalidatePath(`/dashboard/businesses/${businessId}/settings`);
     }
@@ -242,12 +249,15 @@ export async function setCoverImageAction(
   businessId: string,
   productId: string | undefined,
   imageId: string,
-  entityType: 'business' | 'product'
+  entityType: ImageEntityType
 ): Promise<{ error?: string }> {
   try {
     await setCoverImage(imageId, entityType);
     if (entityType === 'product' && productId) {
       revalidatePath(`/dashboard/businesses/${businessId}/products/${productId}`);
+    } else if (entityType === 'travel_route' && productId) {
+      revalidatePath(`/dashboard/businesses/${businessId}/routes/${productId}`);
+      revalidatePath(`/travels/${productId}`);
     } else {
       revalidatePath(`/dashboard/businesses/${businessId}/settings`);
     }

@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, Banknote, Camera, Clock, MapPin, Package, User, Users,
 } from "lucide-react";
 import { getTravelRoutes, type TravelRoute } from "@/lib/api";
-import { getWhatsAppLink, formatDuration } from "@/lib/utils";
+import { getImageUrl, getWhatsAppLink, formatDuration } from "@/lib/utils";
 
 export const metadata = {
   title: "Detalle del viaje | Bazar Pisaflores",
@@ -41,6 +42,7 @@ export default async function TravelRouteDetailPage({
   if (!route) notFound();
 
   const { stops, fare, driverName, driverPhone } = leerExtras(route);
+  const fotos = route.images ?? [];
   const salida = new Date(route.departure_time);
   const duracion = formatDuration(route.estimated_duration);
   const telefono = driverPhone || route.phone;
@@ -138,15 +140,36 @@ export default async function TravelRouteDetailPage({
         )}
       </section>
 
-      {/* Fotos del transporte — pendiente de backend */}
-      <section className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-8 text-center">
-        <Camera className="h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
-        <p className="text-base font-bold">Todavía no hay fotos del transporte</p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          Las fotos de la unidad aún no se pueden subir: falta habilitarlas en el
-          servidor de imágenes. Mientras tanto, pregunta por WhatsApp cómo es la
-          unidad.
-        </p>
+      {/* Fotos del transporte */}
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+          <Camera className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          Cómo es la unidad
+        </h2>
+
+        {fotos.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {fotos.map((foto) => (
+              <li
+                key={foto.id}
+                className="relative aspect-[3/4] overflow-hidden rounded-lg bg-muted"
+              >
+                <Image
+                  src={getImageUrl(foto.s3_key, "md")}
+                  alt={`Transporte de ${route.origin_name} a ${route.dest_name}`}
+                  fill
+                  className="object-cover"
+                  sizes="(min-width: 640px) 33vw, 50vw"
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+            Quien ofrece este viaje todavía no subió fotos de la unidad.
+            Pregúntale por WhatsApp cómo es.
+          </p>
+        )}
       </section>
     </div>
   );

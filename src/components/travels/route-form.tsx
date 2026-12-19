@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
-  ArrowLeft, Check, Circle, Clock, Flag, Loader2, MapPin, Package,
+  ArrowLeft, Camera, Check, Circle, Clock, Flag, Loader2, MapPin, Package,
   Plus, Save, Trash2, User, Users, Banknote,
 } from "lucide-react";
 
@@ -616,6 +616,21 @@ export function RouteForm({ businessId, route, repeatFrom }: RouteFormProps) {
             </p>
           )}
         </Paso>
+
+        {/*
+          Al crear todavia no hay id de ruta al que colgar las fotos, asi que no
+          se puede subir aqui. Decirlo es mejor que mostrar un control que
+          fallaria.
+        */}
+        {!editando && (
+          <p className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <Camera className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              ¿Fotos del transporte? Publica la ruta primero y podrás subirlas
+              al editarla.
+            </span>
+          </p>
+        )}
       </div>
 
       {/* ── Barra de guardado: dice qué falta antes de dejar intentarlo ───────── */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ImageEntityType } from "@/lib/api";
 import { Trash2, AlertTriangle, Loader2 } from "lucide-react";
 import { deleteImageAction } from "@/actions/mutations";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ interface DeleteImageButtonProps {
   businessId: string;
   productId?: string;
   imageId: string;
-  entityType: 'business' | 'product';
+  entityType: ImageEntityType;
   onSuccess?: () => void;
 }
 

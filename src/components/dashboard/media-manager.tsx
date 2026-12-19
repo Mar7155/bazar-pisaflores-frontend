@@ -7,13 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { toast } from "sonner";
 import { Image as ImageType } from "@/types";
 import { getImageUrl } from "@/lib/utils";
+import type { ImageEntityType } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { setCoverImageAction } from "@/actions/mutations";
 import { DeleteImageButton } from "./delete-image-button";
 import { ImageUploader } from "./image-uploader";
 
 interface MediaManagerProps {
-  entityType: 'business' | 'product';
+  entityType: ImageEntityType;
   entityId: string;
   businessId: string;
   currentImages: ImageType[];

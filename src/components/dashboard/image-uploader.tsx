@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { ImageEntityType } from "@/lib/api";
 import { CheckCircle, Loader2, Star, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { getPresignedUrlAction, confirmUploadAction } from "@/actions/mutations"
 import { uploadFileToS3 } from "@/lib/api";
 
 interface ImageUploaderProps {
-  entityType: 'business' | 'product';
+  entityType: ImageEntityType;
   entityId: string;
   businessId: string;
   currentCount: number;

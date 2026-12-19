@@ -557,8 +557,11 @@ export async function getGlobalProducts(opts?: {
   return { data: res.slice(offset, offset + limit), total, limit, offset };
 }
 
+/** Entidades que admiten imagenes. El procesador de S3 es generico. */
+export type ImageEntityType = "business" | "product" | "travel_route";
+
 export async function uploadImage(
-  entityType: "business" | "product",
+  entityType: ImageEntityType,
   entityId: string,
   file: File,
   isCover: boolean = false
@@ -604,7 +607,7 @@ export async function getBusinessProductById(businessId: string, productId: stri
 // IMAGES & UPLOADS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getPresignedUrl(entityType: 'business' | 'product', entityId: string, mimeType: string): Promise<{ url: string; key: string }> {
+export async function getPresignedUrl(entityType: ImageEntityType, entityId: string, mimeType: string): Promise<{ url: string; key: string }> {
   if (USE_MOCK) return { url: "https://mock-s3-url.com", key: `mock-${entityId}-${Date.now()}.jpg` };
 
   return apiFetch<{ url: string; key: string }>("/upload/presigned-url", {
@@ -629,7 +632,7 @@ export async function uploadFileToS3(url: string, file: File): Promise<void> {
   if (!response.ok) throw new Error("Error al subir el archivo a S3.");
 }
 
-export async function confirmUpload(entityType: 'business' | 'product', entityId: string, s3Key: string, isCover: boolean = false): Promise<void> {
+export async function confirmUpload(entityType: ImageEntityType, entityId: string, s3Key: string, isCover: boolean = false): Promise<void> {
   if (USE_MOCK) return;
 
   await apiFetch("/upload/confirm", {
@@ -638,7 +641,7 @@ export async function confirmUpload(entityType: 'business' | 'product', entityId
   });
 }
 
-export async function deleteImage(imageId: string, entityType: 'business' | 'product'): Promise<void> {
+export async function deleteImage(imageId: string, entityType: ImageEntityType): Promise<void> {
   if (USE_MOCK) return;
 
   await apiFetch(`/upload/images/${imageId}?entityType=${entityType}`, {
@@ -646,7 +649,7 @@ export async function deleteImage(imageId: string, entityType: 'business' | 'pro
   });
 }
 
-export async function setCoverImage(imageId: string, entityType: 'business' | 'product'): Promise<void> {
+export async function setCoverImage(imageId: string, entityType: ImageEntityType): Promise<void> {
   if (USE_MOCK) return;
 
   await apiFetch(`/upload/images/${imageId}/cover?entityType=${entityType}`, {
@@ -939,6 +942,8 @@ export interface TravelRoute {
   driver_phone:        string | null;
   /** Archivada: se puede repetir, pero no se publica. */
   deleted_at:          string | null;
+  /** Fotos del transporte, portada primero. */
+  images?:             BusinessImage[];
   created_at:          string;
   updated_at:          string;
   // Relación enriquecida desde el GET público
@@ -1003,6 +1008,7 @@ function normalizeTravelRoute(raw: any): TravelRoute {
     driver_name:        raw.driver_name  ?? extraerDeWaypoints(raw, "driverName"),
     driver_phone:       raw.driver_phone ?? extraerDeWaypoints(raw, "driverPhone"),
     deleted_at:         raw.deleted_at ?? null,
+    images:             Array.isArray(raw.images) ? raw.images.map(normalizeBusinessImage) : undefined,
     created_at:         raw.created_at,
     updated_at:         raw.updated_at,
     businessName:       raw.businessName ?? raw.business_name ?? "",
