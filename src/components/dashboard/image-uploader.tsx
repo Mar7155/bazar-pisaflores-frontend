@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UploadCloud, CheckCircle, Loader2, X } from "lucide-react";
+import { CheckCircle, Loader2, Star, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getPresignedUrlAction, confirmUploadAction } from "@/actions/mutations";
@@ -117,7 +117,7 @@ export function ImageUploader({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {previews.map((src, index) => (
-            <div key={index} className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${coverIndex === index ? 'border-yellow-500 shadow-lg shadow-yellow-500/20 scale-95' : 'border-border opacity-90'}`}>
+            <div key={index} className={`relative aspect-[3/4] rounded-2xl overflow-hidden border-2 transition-all ${coverIndex === index ? 'border-yellow-500 shadow-lg shadow-yellow-500/20 scale-95' : 'border-border opacity-90'}`}>
               <img src={src} alt="Pre-upload" className="w-full h-full object-cover" />
               <button
                 onClick={() => removeUploadFile(index)}
@@ -127,20 +127,25 @@ export function ImageUploader({
               </button>
               <button
                 onClick={() => setCoverIndex(index)}
-                className={`absolute bottom-2 left-2 right-2 py-1.5 rounded-xl text-[9px] font-black tracking-tighter shadow-md transition-all z-10 ${coverIndex === index ? 'bg-yellow-500 text-white' : 'bg-black/60 text-white hover:bg-black/80'}`}
+                className={`absolute bottom-2 left-2 right-2 py-1.5 rounded-xl text-xs font-black tracking-tighter shadow-md transition-all z-10 ${coverIndex === index ? 'bg-yellow-500 text-white' : 'bg-black/60 text-white hover:bg-black/80'}`}
               >
-                {coverIndex === index ? "★ PORTADA" : "USAR PORTADA"}
+                {coverIndex === index ? (
+                  <span className="flex items-center justify-center gap-1.5">
+                    <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                    PORTADA
+                  </span>
+                ) : "USAR PORTADA"}
               </button>
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
             </div>
           ))}
 
           {(currentCount + uploadFiles.length < maxImages) && !isUploading && (
-            <label className="flex flex-col items-center justify-center aspect-square border-2 border-dashed border-primary/20 rounded-2xl cursor-pointer hover:bg-primary/5 hover:border-primary/40 transition-all text-muted-foreground hover:text-primary gap-2 group">
+            <label className="flex flex-col items-center justify-center aspect-[3/4] border-2 border-dashed border-primary/20 rounded-2xl cursor-pointer hover:bg-primary/5 hover:border-primary/40 transition-all text-muted-foreground hover:text-primary gap-2 group">
               <div className="bg-primary/10 p-3 rounded-full group-hover:scale-110 transition-transform">
                 <UploadCloud className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest">Seleccionar</span>
+              <span className="text-xs font-black uppercase tracking-widest">Seleccionar</span>
               <input
                 type="file"
                 accept="image/*"

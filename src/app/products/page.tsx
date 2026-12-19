@@ -8,7 +8,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Shuffle, ShoppingBag, Store } from "lucide-react";
 
 import { getGlobalProducts, getCategories, type GlobalProduct } from "@/lib/api";
-import { getImageUrl } from "@/lib/utils";
+import { getImageUrl, formatPrice, getProductLink } from "@/lib/utils";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,10 +28,10 @@ function newSeed(): string {
 // ─────────────────────────────────────────────────────────────────────────────
 function ProductSkeletonGrid() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
       {Array.from({ length: LIMIT }).map((_, i) => (
         <div key={i} className="flex flex-col gap-2">
-          <Skeleton className="w-full aspect-square rounded-xl" />
+          <Skeleton className="w-full aspect-[3/4] rounded-lg" />
           <Skeleton className="h-4 w-3/4 rounded" />
           <Skeleton className="h-4 w-1/2 rounded" />
         </div>
@@ -50,20 +50,20 @@ function GlobalProductCard({ product }: { product: GlobalProduct }) {
 
   return (
     <Link
-      href={`/businesses/${product.business_id}`}
+      href={getProductLink(product.business_id, product.name)}
       className="group flex flex-col rounded-xl border border-border bg-card overflow-hidden hover:border-primary/50 hover:shadow-md transition-all duration-200"
     >
-      <div className="relative w-full aspect-square bg-muted overflow-hidden">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
         <Image
           src={imgSrc}
-          alt={product.name}
+          alt=""
           fill
           className="object-cover group-hover:scale-105 transition-transform duration-500"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
         />
         {!product.is_available && (
           <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
-            <span className="bg-destructive text-destructive-foreground text-[10px] font-bold px-2 py-0.5 rounded rotate-[-8deg] shadow">
+            <span className="bg-destructive text-destructive-foreground text-xs font-bold px-2 py-0.5 rounded rotate-[-8deg] shadow">
               Agotado
             </span>
           </div>
@@ -72,7 +72,7 @@ function GlobalProductCard({ product }: { product: GlobalProduct }) {
 
       <div className="p-2.5 flex flex-col gap-0.5">
         <span className="text-base font-black text-foreground leading-tight">
-          ${product.price}
+          {formatPrice(product.price)}
         </span>
         <p className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
           {product.name}
@@ -205,7 +205,7 @@ function ProductsPageContent() {
             value={inputValue}
             onChange={e => setInputValue(e.target.value)}
             placeholder="Buscar productos..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-card border border-border shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
+            className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-card border border-border shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
           />
           <svg
             className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -229,7 +229,7 @@ function ProductsPageContent() {
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         <button
           onClick={() => handleCategoryChange("all")}
-          className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+          className={`shrink-0 px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
             categoryFromUrl === "all"
               ? "bg-primary text-primary-foreground"
               : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
@@ -241,7 +241,7 @@ function ProductsPageContent() {
           <button
             key={cat.id}
             onClick={() => handleCategoryChange(cat.id)}
-            className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+            className={`shrink-0 px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
               categoryFromUrl === cat.id
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
@@ -286,7 +286,7 @@ function ProductsPageContent() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
           {products.map(prod => (
             <GlobalProductCard key={prod.id} product={prod} />
           ))}

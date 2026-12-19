@@ -77,7 +77,7 @@ export function ProductEditForm({ businessId, product }: ProductEditFormProps) {
                 id="name"
                 placeholder="Ej. Tacos de Pastor (Orden)"
                 {...register("name")}
-                className={`h-11 rounded-xl shadow-sm ${errors.name ? "border-red-500 ring-red-500/20" : ""}`}
+                className={`min-h-12 rounded-xl shadow-sm ${errors.name ? "border-red-500 ring-red-500/20" : ""}`}
               />
               {errors.name && <p className="text-xs font-bold text-red-500 mt-1">{errors.name.message}</p>}
             </div>
@@ -93,7 +93,7 @@ export function ProductEditForm({ businessId, product }: ProductEditFormProps) {
                   type="text"
                   placeholder="0.00"
                   {...register("price")}
-                  className={`h-11 pl-9 rounded-xl shadow-sm font-bold text-lg ${errors.price ? "border-red-500 ring-red-500/20" : ""}`}
+                  className={`min-h-12 pl-9 rounded-xl shadow-sm font-bold text-lg ${errors.price ? "border-red-500 ring-red-500/20" : ""}`}
                 />
               </div>
               {errors.price && <p className="text-xs font-bold text-red-500 mt-1">{errors.price.message}</p>}

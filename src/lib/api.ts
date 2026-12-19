@@ -65,13 +65,20 @@ export function isTokenExpired(token: string | undefined): boolean {
   return now >= (payload.exp as number) - 10; // 10s buffer
 }
 
-/** Clears auth cookies on the client side */
+/**
+ * Borra las cookies de sesión legibles desde el navegador.
+ *
+ * `auth_token` y `user_data` son httpOnly: el navegador no las puede borrar y
+ * solo desaparecen con `logoutAction()` o con el middleware. Lo que sí hay que
+ * borrar aquí es `auth_token_client`, que es la copia que lee `apiFetch`; si
+ * se queda, cada petición posterior sigue mandando un token ya expirado.
+ */
 export function clearAuthSession() {
-  if (typeof document !== "undefined") {
-    // Setting max-age=0 deletes the cookie
-    document.cookie = "auth_token=; path=/; max-age=0; SameSite=Lax";
-    document.cookie = "user_role=; path=/; max-age=0; SameSite=Lax";
-    document.cookie = "user_data=; path=/; max-age=0; SameSite=Lax";
+  if (typeof document === "undefined") return;
+
+  // max-age=0 elimina la cookie
+  for (const name of ["auth_token", "auth_token_client", "user_role", "user_data"]) {
+    document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
   }
 }
 
@@ -83,34 +90,36 @@ let categoriesMock: Category[] = [
   { id: "cat-2", name: "Abarrotes", created_at: new Date().toISOString() },
   { id: "cat-3", name: "Farmacias", created_at: new Date().toISOString() },
   { id: "cat-4", name: "Servicios", created_at: new Date().toISOString() },
+  { id: "a1000000-0000-0000-0000-000000000013", name: "Viajes y Paqueteria", created_at: new Date().toISOString() },
   { id: "cat-5", name: "Ropa y Calzado", created_at: new Date().toISOString() },
   { id: "cat-other", name: "Otro", created_at: new Date().toISOString() },
 ];
 
 let schedulesMock: Schedule[] = [
-  { id: "sch-1", business_id: "biz-1", day_of_week: 1, opens_at: "08:00", closes_at: "22:00", is_closed: false },
-  { id: "sch-2", business_id: "biz-1", day_of_week: 2, opens_at: "08:00", closes_at: "22:00", is_closed: false },
-  { id: "sch-3", business_id: "biz-1", day_of_week: 3, opens_at: "08:00", closes_at: "22:00", is_closed: false },
-  { id: "sch-4", business_id: "biz-1", day_of_week: 4, opens_at: "08:00", closes_at: "22:00", is_closed: false },
-  { id: "sch-5", business_id: "biz-1", day_of_week: 5, opens_at: "08:00", closes_at: "18:00", is_closed: false },
-  { id: "sch-6", business_id: "biz-1", day_of_week: 6, opens_at: "09:00", closes_at: "14:00", is_closed: false },
-  { id: "sch-7", business_id: "biz-1", day_of_week: 0, opens_at: "00:00", closes_at: "00:00", is_closed: true },
+  { id: "sch-1", business_id: "biz-viajes", day_of_week: 1, opens_at: "08:00", closes_at: "22:00", is_closed: false },
+  { id: "sch-2", business_id: "biz-viajes", day_of_week: 2, opens_at: "08:00", closes_at: "22:00", is_closed: false },
+  { id: "sch-3", business_id: "biz-viajes", day_of_week: 3, opens_at: "08:00", closes_at: "22:00", is_closed: false },
+  { id: "sch-4", business_id: "biz-viajes", day_of_week: 4, opens_at: "08:00", closes_at: "22:00", is_closed: false },
+  { id: "sch-5", business_id: "biz-viajes", day_of_week: 5, opens_at: "08:00", closes_at: "18:00", is_closed: false },
+  { id: "sch-6", business_id: "biz-viajes", day_of_week: 6, opens_at: "09:00", closes_at: "14:00", is_closed: false },
+  { id: "sch-7", business_id: "biz-viajes", day_of_week: 0, opens_at: "00:00", closes_at: "00:00", is_closed: true },
 ];
 
 let productsMock: Product[] = [
-  { id: "prod-1", business_id: "biz-1", name: "Pizza Hawaiana GDE", description: "Base artesanal, queso doble, jamón y piña.", price: 180, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-  { id: "prod-2", business_id: "biz-1", name: "Pizza Pepperoni Extra", description: "La clásica con el doble de pepperoni.", price: 195, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-  { id: "prod-3", business_id: "biz-1", name: "Pizza Margarita", description: "Tomate fresco, albahaca y queso mozzarella.", price: 155, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: "prod-1", business_id: "biz-viajes", name: "Pizza Hawaiana GDE", description: "Base artesanal, queso doble, jamón y piña.", price: 180, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: "prod-2", business_id: "biz-viajes", name: "Pizza Pepperoni Extra", description: "La clásica con el doble de pepperoni.", price: 195, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+  { id: "prod-3", business_id: "biz-viajes", name: "Pizza Margarita", description: "Tomate fresco, albahaca y queso mozzarella.", price: 155, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
   { id: "prod-4", business_id: "biz-2", name: "Paracetamol 500mg", description: "Caja de 20 tabletas.", price: 28, is_available: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
 ];
 
 let flashOffersMock: FlashOffer[] = [
-  { id: "offer-1", business_id: "biz-1", title: "Pizza Familiar 2x1", description: "Dos pizzas grandes al precio de una. ¡Solo hoy!", discount_pct: 50, starts_at: new Date().toISOString(), expires_at: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), is_active: true, created_at: new Date().toISOString(), business: { id: "biz-1", name: "Pizzería Don Juan", owner_id: "user-1", is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } },
+  { id: "offer-1", business_id: "biz-viajes", title: "Pizza Familiar 2x1", description: "Dos pizzas grandes al precio de una. ¡Solo hoy!", discount_pct: 50, starts_at: new Date().toISOString(), expires_at: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(), is_active: true, created_at: new Date().toISOString(), business: { id: "biz-1", name: "Pizzería Don Juan", owner_id: "user-1", is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } },
   { id: "offer-2", business_id: "biz-2", title: "Consulta médica gratis", description: "Primera consulta sin costo con medicamento.", discount_pct: 100, starts_at: new Date().toISOString(), expires_at: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(), is_active: true, created_at: new Date().toISOString(), business: { id: "biz-2", name: "Farmacia Similares", owner_id: "user-2", is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() } },
 ];
 
 let businessesMock: Business[] = [
   { id: "biz-1", owner_id: "user-1", category_id: "cat-1", name: "Pizzería Don Juan", description: "Las mejores pizzas a la leña de Pisaflores. Ingredientes frescos y entrega a domicilio.", phone: "5512345678", address: "Calle Hidalgo #12, Centro", latitude: 21.2033, longitude: -98.989, is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), category: categoriesMock[0], schedules: schedulesMock.filter(s => s.business_id === "biz-1"), products: productsMock.filter(p => p.business_id === "biz-1"), flash_offers: flashOffersMock.filter(o => o.business_id === "biz-1") },
+  { id: "biz-viajes", owner_id: "user-1", category_id: "a1000000-0000-0000-0000-000000000013", name: "Viajes y Encomiendas Pisaflores", description: "Corridas diarias a Pachuca y Tampico. Llevamos pasaje y encomiendas.", phone: "5511223344", address: "Terminal, Centro", latitude: 21.1946, longitude: -99.0059, is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), products: [], flash_offers: [] },
   { id: "biz-2", owner_id: "user-2", category_id: "cat-3", name: "Farmacia Similares Pisaflores", description: "Lo mismo pero más barato. Consultorio médico anexo.", phone: "5598765432", address: "Plaza Principal S/N", latitude: 21.204, longitude: -98.988, is_active: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), category: categoriesMock[2], products: productsMock.filter(p => p.business_id === "biz-2"), flash_offers: [] },
 ];
 
@@ -139,6 +148,8 @@ function normalizeCategory(raw: any): Category {
     name: raw.name,
     created_by: raw.createdBy ?? raw.created_by ?? null,
     created_at: raw.createdAt ?? raw.created_at,
+    // Llega como string desde PostgreSQL (COUNT devuelve bigint)
+    business_count: Number(raw.businessCount ?? raw.business_count ?? 0),
   };
 }
 
@@ -194,6 +205,7 @@ function normalizeFlashOffer(raw: any): FlashOffer {
     is_active: raw.isActive ?? raw.is_active ?? true,
     created_at: raw.createdAt ?? raw.created_at,
     business: raw.business ? normalizeBusiness(raw.business) : undefined,
+    businessName: raw.businessName ?? raw.business_name ?? raw.business?.name,
   };
 }
 
@@ -438,20 +450,32 @@ export async function getFlashOffers(opts?: { categoryId?: string; limit?: numbe
 
   if (!USE_MOCK) {
     try {
+      const hasCategory = !!categoryId && categoryId !== "all";
+
+      // El backend no filtra por categoría en /flash-offers/active, así que el
+      // filtro es client-side. Para que el conteo y la paginación cuadren hay
+      // que traer el conjunto completo ANTES de filtrar y paginar en memoria:
+      // filtrar una página ya recortada daba totales y números de página falsos.
       const params = new URLSearchParams();
-      params.append("limit", String(limit));
-      params.append("offset", String(offset));
+      params.append("limit",  String(hasCategory ? 200 : limit));
+      params.append("offset", String(hasCategory ? 0     : offset));
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const raw = await apiFetch<any>(`/flash-offers/active?${params.toString()}`);
-      let offers = extractArray<unknown>(raw).map(normalizeFlashOffer);
-      // Filter by category client-side if needed (backend doesn't support this param)
-      if (categoryId && categoryId !== "all") {
-        offers = offers.filter(o => {
-          const biz = o.business;
-          return biz?.category_id === categoryId;
-        });
+      const offers = extractArray<unknown>(raw).map(normalizeFlashOffer);
+
+      if (!hasCategory) {
+        const total = typeof raw?.total === "number" ? raw.total : offers.length;
+        return { data: offers, total, limit, offset };
       }
-      const total = typeof raw?.total === "number" ? raw.total : offers.length;
-      return { data: offers, total, limit, offset };
+
+      const filtered = offers.filter(o => o.business?.category_id === categoryId);
+      return {
+        data:  filtered.slice(offset, offset + limit),
+        total: filtered.length,
+        limit,
+        offset,
+      };
     } catch { return { data: [], total: 0, limit, offset }; }
   }
   await sleep(80);
@@ -956,6 +980,47 @@ function normalizeTravelRoute(raw: any): TravelRoute {
   };
 }
 
+/**
+ * Rutas de ejemplo para modo mock. Llevan nombres de lugar reales, no
+ * coordenadas escritas como texto, que es lo que debe guardar el formulario.
+ */
+const travelRoutesMock: TravelRoute[] = [
+  {
+    id: "route-1", business_id: "biz-viajes",
+    origin_name: "Pisaflores", origin_lat: 21.1946, origin_lng: -99.0059,
+    dest_name: "Pachuca de Soto", dest_lat: 20.1011, dest_lng: -98.7591,
+    waypoints: { stops: [{ name: "Jacala de Ledezma", lat: 21.0086, lng: -99.1905 }], geojson: [], fare: 250, driver: { name: "Don Beto", phone: "7711234567" } },
+    departure_time: new Date(Date.now() + 86_400_000).toISOString(),
+    estimated_duration: 210, available_seats: 4, accepts_packages: true,
+    route_color: "#14593c", status: "active",
+    created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
+  },
+  {
+    id: "route-2", business_id: "biz-viajes",
+    origin_name: "Pisaflores", origin_lat: 21.1946, origin_lng: -99.0059,
+    dest_name: "Tampico", dest_lat: 22.2553, dest_lng: -97.8686,
+    waypoints: {},
+    departure_time: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+    estimated_duration: 300, available_seats: 0, accepts_packages: true,
+    route_color: "#b4471f", status: "active",
+    created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
+  },
+  {
+    id: "route-3", business_id: "biz-viajes",
+    origin_name: "Pisaflores", origin_lat: 21.1946, origin_lng: -99.0059,
+    dest_name: "Ciudad Valles", dest_lat: 21.9833, dest_lng: -99.0167,
+    waypoints: {},
+    // Salida de hace 2 dias: sirve para ver el aviso de caducidad y repetirla.
+    departure_time: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    estimated_duration: 150, available_seats: 3, accepts_packages: false,
+    route_color: "#7c3aed", status: "active",
+    created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    businessName: "Viajes y Encomiendas Pisaflores", phone: "5511223344",
+  },
+];
+
 /** Crea una ruta de viaje para un negocio (requiere token). */
 export async function createTravelRoute(
   businessId: string,
@@ -974,11 +1039,23 @@ export async function getTravelRoutes(opts?: {
   destination?:      string;
   date?:             string;
   accepts_packages?: boolean;
+  /** Mínimo de lugares libres. El buscador ofrece 1, 2 y 3+. */
+  min_seats?:        number;
   limit?:            number;
   offset?:           number;
 }): Promise<PaginatedResponse<TravelRoute>> {
   const limit  = opts?.limit  ?? 10;
   const offset = opts?.offset ?? 0;
+
+  if (USE_MOCK) {
+    await sleep(80);
+    let res = travelRoutesMock.filter(r => r.status === "active");
+    if (opts?.origin)      res = res.filter(r => r.origin_name.toLowerCase().includes(opts.origin!.toLowerCase()));
+    if (opts?.destination) res = res.filter(r => r.dest_name.toLowerCase().includes(opts.destination!.toLowerCase()));
+    if (opts?.accepts_packages) res = res.filter(r => r.accepts_packages);
+    if (opts?.min_seats)   res = res.filter(r => r.available_seats >= opts.min_seats!);
+    return { data: res.slice(offset, offset + limit), total: res.length, limit, offset };
+  }
 
   const params = new URLSearchParams();
   params.append("limit",  String(limit));
@@ -987,6 +1064,7 @@ export async function getTravelRoutes(opts?: {
   if (opts?.destination)      params.append("destination",      opts.destination);
   if (opts?.date)             params.append("date",             opts.date);
   if (opts?.accepts_packages) params.append("accepts_packages", "true");
+  if (opts?.min_seats)        params.append("min_seats",        String(opts.min_seats));
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1001,12 +1079,41 @@ export async function getTravelRoutes(opts?: {
 
 /** Obtiene todas las rutas de un negocio específico. */
 export async function getBusinessTravelRoutes(businessId: string): Promise<TravelRoute[]> {
+  if (USE_MOCK) {
+    await sleep(80);
+    return travelRoutesMock.filter(r => r.business_id === businessId);
+  }
   try {
     const raw = await apiFetch<unknown>(`/travel-routes/${businessId}`);
     return extractArray<unknown>(raw).map(normalizeTravelRoute);
   } catch {
     return [];
   }
+}
+
+/**
+ * Actualiza una ruta completa. El backend ya acepta PATCH parcial sobre todos
+ * los campos, así que solo se mandan los que cambiaron.
+ */
+export async function updateTravelRoute(
+  businessId: string,
+  routeId: string,
+  data: Partial<CreateTravelRouteDTO>
+): Promise<TravelRoute> {
+  const raw = await apiFetch<unknown>(`/businesses/${businessId}/travel-routes/${routeId}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+  return normalizeTravelRoute(raw);
+}
+
+/** Una sola ruta del negocio, para la pantalla de edición. */
+export async function getBusinessTravelRoute(
+  businessId: string,
+  routeId: string
+): Promise<TravelRoute | null> {
+  const rutas = await getBusinessTravelRoutes(businessId);
+  return rutas.find(r => r.id === routeId) ?? null;
 }
 
 /** Actualiza el status de una ruta (active | completed | cancelled | full). */

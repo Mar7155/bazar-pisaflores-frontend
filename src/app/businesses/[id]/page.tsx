@@ -1,7 +1,14 @@
 import { Clock, MapPin, MessageCircle, Store, Flame, ImageIcon, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getBusinessById, getProductsByBusinessId } from "@/lib/api";
-import { getImageUrl, getWhatsAppLink } from "@/lib/utils";
+import {
+  getImageUrl,
+  getWhatsAppLink,
+  isOpenNow,
+  getTodaySchedule,
+  formatTime,
+  WEEK_DAYS,
+} from "@/lib/utils";
 import { notFound } from "next/navigation";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Image from "next/image";
@@ -12,8 +19,9 @@ import { Button } from "@/components/ui/button";
 
 const PRODUCTS_PER_PAGE = 10;
 
-function buildProdPageUrl(businessId: string, prodPage: number): string {
+function buildProdPageUrl(businessId: string, prodPage: number, query: string): string {
   const params = new URLSearchParams();
+  if (query) params.set("q", query);
   if (prodPage > 1) params.set("prodPage", String(prodPage));
   const qs = params.toString();
   return `/businesses/${businessId}${qs ? `?${qs}` : ""}`;
@@ -35,10 +43,18 @@ export default async function BusinessProfile({
     : 1;
   const productOffset = (prodPage - 1) * PRODUCTS_PER_PAGE;
 
+  // Búsqueda dentro del catálogo — se resuelve en el backend, no en el cliente,
+  // para que alcance a todos los productos y no solo a la página visible
+  const productQuery = typeof resolved.q === "string" ? resolved.q : "";
+
   // Una sola llamada al backend — sin N+1
   const [business, productsResponse] = await Promise.all([
     getBusinessById(id),
-    getProductsByBusinessId(id, { limit: PRODUCTS_PER_PAGE, offset: productOffset }),
+    getProductsByBusinessId(id, {
+      limit:  PRODUCTS_PER_PAGE,
+      offset: productOffset,
+      q:      productQuery || undefined,
+    }),
   ]);
 
   if (!business) {
@@ -49,55 +65,92 @@ export default async function BusinessProfile({
   const productsTotal = productsResponse.total;
   const productPages  = Math.max(1, Math.ceil(productsTotal / PRODUCTS_PER_PAGE));
 
-  // Calculate if currently open based on today's schedule
-  const today = new Date().getDay();
-  const todaySchedule = business.schedules?.find(s => s.day_of_week === today);
-  const isOpen = todaySchedule && !todaySchedule.is_closed;
-  const coverImage = business.images?.find(img => img.is_cover);
+  // Estado real de apertura: compara la hora actual contra el horario de hoy
+  const todaySchedule = getTodaySchedule(business.schedules);
+  const isOpen        = isOpenNow(business.schedules);
+  const today         = new Date().getDay();
+  const coverImage    = business.images?.find(img => img.is_cover);
 
   return (
-    <section className="w-full bg-muted/10 min-h-screen">
-      {/* Cover Image & Header - Using min-h and flex to prevent overlap with sticky navbar */}
-      <div className="relative w-full min-h-[320px] md:min-h-[400px] bg-zinc-200 dark:bg-zinc-800 flex flex-col justify-end overflow-hidden">
+    <section className="w-full bg-background">
+      {/*
+        Hero. La portada ya no lleva blur y siempre va cubierta por un degradado
+        oscuro, de modo que el título se lee sobre cualquier foto sin necesidad
+        de los recuadros grises que antes envolvían el texto.
+      */}
+      <div className="relative flex min-h-[300px] w-full flex-col justify-end overflow-hidden bg-secondary md:min-h-[380px]">
         {coverImage ? (
-          <Image
-            src={getImageUrl(coverImage.s3_key, 'lg')}
-            alt={business.name}
-            fill
-            className="object-cover transition-opacity duration-700 hover:scale-105 blur-xs"
-            priority
-            sizes="100vw"
-          />
+          <>
+            <Image
+              src={getImageUrl(coverImage.s3_key, "lg")}
+              alt=""
+              fill
+              className="object-cover"
+              priority
+              sizes="100vw"
+            />
+            <div className="absolute inset-0 scrim-bottom" aria-hidden="true" />
+          </>
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent z-10" />
+          <div
+            className="absolute inset-0 bg-gradient-to-br from-primary/25 via-secondary to-accent/15"
+            aria-hidden="true"
+          />
         )}
 
-        {/* Header Content Wrapper */}
-        <div className="relative z-20 w-full px-4 pb-8 md:pb-12 pt-24">
-          <div className="container mx-auto max-w-5xl flex flex-col md:flex-row md:items-end gap-6 justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="default" size="icon" asChild className="rounded-full border-primary border-1">
-                <Link href="/businesses">
-                    <ArrowLeft className="w-5 h-5 text-foreground" />
-                </Link>
-              </Button>
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 mb-1 text-sm font-semibold text-foreground">
+        {/* Botón de retorno — fila propia, no compite con el título */}
+        <div className="absolute left-4 top-4 z-20">
+          <Button
+            variant="secondary"
+            size="sm"
+            asChild
+            className="gap-1.5 rounded-lg shadow-md"
+          >
+            <Link href="/businesses">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Directorio
+            </Link>
+          </Button>
+        </div>
+
+        <div className="relative z-10 w-full px-4 pb-8 pt-20 md:pb-10">
+          <div className="container mx-auto flex max-w-5xl flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {business.category && (
-                  <span className="bg-primary/80 px-3 py-1 rounded-full">{business.category.name}</span>
+                  <span className="rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-sm">
+                    {business.category.name}
+                  </span>
+                )}
+                {todaySchedule && (
+                  <span
+                    className={`flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold text-white shadow-sm ${
+                      isOpen ? "bg-emerald-600" : "bg-rose-600"
+                    }`}
+                  >
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    {isOpen ? "Abierto ahora" : "Cerrado ahora"}
+                  </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 mb-1 text-sm font-semibold text-foreground bg-muted/60 px-1 py-1 rounded-sm">
-                <h1 className="text-4xl md:text-5xl font-black text-foreground drop-shadow-md leading-tight">
-                  {business.name}
-                </h1>
-              </div>
-              <div className="flex items-center gap-2 mb-1 text-sm font-semibold text-foreground bg-muted/60 px-1 py-1 rounded-sm">
-                <p className="text-lg text-foreground font-medium max-w-xl">
-                  {business.description || "Sin descripción disponible."}
+
+              <h1
+                className={`text-3xl font-black leading-tight md:text-5xl ${
+                  coverImage ? "text-white drop-shadow-lg" : "text-foreground"
+                }`}
+              >
+                {business.name}
+              </h1>
+
+              {business.description && (
+                <p
+                  className={`max-w-xl text-base font-medium md:text-lg ${
+                    coverImage ? "text-white/90 drop-shadow-md" : "text-muted-foreground"
+                  }`}
+                >
+                  {business.description}
                 </p>
-              </div>
+              )}
             </div>
 
             {business.phone ? (
@@ -105,9 +158,10 @@ export default async function BusinessProfile({
                 href={getWhatsAppLink(business.phone, business.name)}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full md:w-auto min-w-[200px] bg-[#25D366] text-white hover:bg-[#1ebe5d] p-4 rounded-xl font-bold text-center flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1"
+                className="flex w-full min-w-[200px] items-center justify-center gap-2 rounded-xl bg-[#25D366] p-4 text-center font-bold text-black shadow-lg transition-all hover:bg-[#1ebe5d] hover:shadow-xl md:w-auto"
               >
-                <MessageCircle className="w-5 h-5" /> Mandar mensaje
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                Mandar mensaje
               </Link>
             ) : null}
           </div>
@@ -130,27 +184,55 @@ export default async function BusinessProfile({
                 <span>{business.address || "Dirección no registrada"}</span>
               </div>
               <div className="flex gap-3 text-muted-foreground">
-                <Clock className="w-5 h-5 shrink-0 text-accent" />
+                <Clock className="w-5 h-5 shrink-0 text-accent" aria-hidden="true" />
                 <div className="flex flex-col w-full">
-                  <div className="flex justify-between w-full mb-1">
-                    <span className={`font-bold ${isOpen ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                      {isOpen ? 'Abierto ahora' : 'Cerrado ahora'}
-                    </span>
-                    {isOpen && todaySchedule && <span>Cierra a las {todaySchedule.closes_at.slice(0, 5)}</span>}
-                  </div>
+                  {todaySchedule ? (
+                    <div className="flex justify-between w-full mb-1 gap-2">
+                      <span
+                        className={`font-bold ${
+                          isOpen
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
+                        }`}
+                      >
+                        {isOpen ? "Abierto ahora" : "Cerrado ahora"}
+                      </span>
+                      {isOpen && todaySchedule.closes_at && (
+                        <span>Cierra {formatTime(todaySchedule.closes_at)}</span>
+                      )}
+                      {!isOpen && !todaySchedule.is_closed && todaySchedule.opens_at && (
+                        <span>Abre {formatTime(todaySchedule.opens_at)}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="font-semibold text-foreground">Horario no registrado</span>
+                  )}
+
                   {business.schedules && business.schedules.length > 0 && (
-                    <details className="cursor-pointer py-2 border-t border-border mt-2">
-                      <summary className="font-semibold text-foreground select-none">Ver todos los horarios</summary>
+                    <details className="py-2 border-t border-border mt-2">
+                      <summary className="cursor-pointer font-semibold text-foreground select-none">
+                        Ver todos los horarios
+                      </summary>
                       <ul className="mt-2 flex flex-col gap-2 text-muted-foreground relative pl-2">
-                        {Array.from({ length: 7 }).map((_, i) => {
-                          const sch = business.schedules!.find(s => s.day_of_week === ((i + 1) % 7)); // start from monday
-                          const dayNames = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+                        {WEEK_DAYS.map(({ label, dayOfWeek }) => {
+                          const sch = business.schedules!.find(s => s.day_of_week === dayOfWeek);
                           return (
-                            <li key={i} className={`flex justify-between ${today === ((i + 1) % 7) ? 'font-bold text-foreground' : ''}`}>
-                              <span>{dayNames[i]}</span>
-                              <span>{sch ? (sch.is_closed ? "Cerrado" : `${sch.opens_at.slice(0, 5)} - ${sch.closes_at.slice(0, 5)}`) : "No info"}</span>
+                            <li
+                              key={dayOfWeek}
+                              className={`flex justify-between gap-2 ${
+                                today === dayOfWeek ? "font-bold text-foreground" : ""
+                              }`}
+                            >
+                              <span>{label}</span>
+                              <span>
+                                {sch
+                                  ? sch.is_closed
+                                    ? "Cerrado"
+                                    : `${formatTime(sch.opens_at)} – ${formatTime(sch.closes_at)}`
+                                  : "Sin horario"}
+                              </span>
                             </li>
-                          )
+                          );
                         })}
                       </ul>
                     </details>
@@ -173,7 +255,7 @@ export default async function BusinessProfile({
                   <CarouselContent>
                     {business.images.map((img, idx) => (
                       <CarouselItem key={img.id}>
-                        <div className="w-full aspect-[4/3] rounded-xl overflow-hidden relative bg-muted">
+                        <div className="w-full aspect-[3/4] rounded-lg overflow-hidden relative bg-muted">
                           <Image
                             src={getImageUrl(img.s3_key, 'md')}
                             alt={`${business.name} - Foto ${idx + 1}`}
@@ -203,8 +285,8 @@ export default async function BusinessProfile({
           {/* Aun no está implementado en el backend se implementara despues
            <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
              <div className="flex flex-wrap gap-2">
-               <span className="bg-muted px-3 py-1 text-xs font-semibold rounded-full text-foreground">Envío a domicilio</span>
-               <span className="bg-muted px-3 py-1 text-xs font-semibold rounded-full text-foreground">Acepta tarjeta</span>
+               <span className="bg-muted px-3 py-1 text-xs font-semibold rounded-lg text-foreground">Envío a domicilio</span>
+               <span className="bg-muted px-3 py-1 text-xs font-semibold rounded-lg text-foreground">Acepta tarjeta</span>
              </div>
            </div>
           */}
@@ -231,7 +313,15 @@ export default async function BusinessProfile({
             );
           })()}
 
-          <ProductCatalog products={products} businessPhone={business.phone} businessName={business.name} />
+          <div id="catalogo" className="scroll-mt-24">
+            <ProductCatalog
+              products={products}
+              businessPhone={business.phone}
+              businessName={business.name}
+              query={productQuery}
+              total={productsTotal}
+            />
+          </div>
 
           {/* Paginación del catálogo — usa ?prodPage= para no colisionar con otras páginas */}
           {productPages > 1 && (
@@ -239,7 +329,7 @@ export default async function BusinessProfile({
               <PaginationBar
                 currentPage={prodPage}
                 totalPages={productPages}
-                buildUrl={(page) => buildProdPageUrl(id, page)}
+                buildUrl={(page) => buildProdPageUrl(id, page, productQuery)}
               />
             </div>
           )}

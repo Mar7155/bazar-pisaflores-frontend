@@ -11,6 +11,22 @@ export const MAP_CENTER: [number, number] = [-99.0065, 21.1951];
 /** Zoom por defecto al abrir el mapa público */
 export const MAP_DEFAULT_ZOOM = 14;
 
+/**
+ * Limite de navegacion del mapa: todo Mexico.
+ *
+ * Antes era una caja de ~150 km alrededor de Pisaflores, que impedia registrar
+ * un viaje a Tampico o a Monterrey: el mapa no dejaba llegar hasta alli. Las
+ * rutas de encomiendas salen del estado, asi que el limite tiene que ser el
+ * pais, no la region.
+ *
+ * Margen de ~1 grado sobre las esquinas reales para que los bordes del pais no
+ * queden pegados al canto de la pantalla.
+ */
+export const MEXICO_BOUNDS: [[number, number], [number, number]] = [
+  [-119.0, 13.5], // SW [lng, lat] — frente a Chiapas
+  [-85.5,  33.5], // NE [lng, lat] — frontera norte
+];
+
 /** Zoom al abrir el editor de coordenadas en el dashboard */
 export const MAP_EDITOR_ZOOM = 15;
 
@@ -43,7 +59,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
 };
 
 /** Color de pin para categorías no mapeadas */
-export const COLOR_DEFAULT = "#00a33d"; // verde primario del tema
+export const COLOR_DEFAULT = "#14593c"; // verde primario del tema
 
 /**
  * Devuelve el color de pin para un category_id dado.

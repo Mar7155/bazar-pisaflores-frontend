@@ -108,7 +108,7 @@ export function FileUpload({
             Sube hasta {maxFiles} fotos. Límite de {maxSizeMB}MB por foto.
           </p>
         </div>
-        <span className="text-sm font-semibold bg-muted px-3 py-1 rounded-full text-muted-foreground">
+        <span className="text-sm font-semibold bg-muted px-3 py-1 rounded-lg text-muted-foreground">
           {files.length}/{maxFiles} Fotos
         </span>
       </div>
@@ -127,7 +127,7 @@ export function FileUpload({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mt-2">
         {previews.map((src, index) => (
-          <div key={index} className="relative aspect-square rounded-xl border border-border overflow-hidden group bg-muted/30">
+          <div key={index} className="relative aspect-[3/4] rounded-xl border border-border overflow-hidden group bg-muted/30">
             <img src={src} alt={`Preview ${index}`} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <button
@@ -140,7 +140,7 @@ export function FileUpload({
               </button>
             </div>
             {index === 0 && (
-              <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm">
+              <span className="absolute bottom-1 left-1 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded backdrop-blur-sm">
                 Principal
               </span>
             )}
@@ -148,7 +148,7 @@ export function FileUpload({
         ))}
 
         {files.length < maxFiles && !isUploading && !isSuccess && (
-          <label className="flex flex-col items-center justify-center aspect-square border-2 border-dashed border-primary/50 rounded-xl cursor-pointer hover:bg-primary/5 hover:border-primary transition-colors text-muted-foreground hover:text-primary gap-2">
+          <label className="flex flex-col items-center justify-center aspect-[3/4] border-2 border-dashed border-primary/50 rounded-xl cursor-pointer hover:bg-primary/5 hover:border-primary transition-colors text-muted-foreground hover:text-primary gap-2">
             <UploadCloud className="w-8 h-8" />
             <span className="text-xs font-semibold">Seleccionar</span>
             <input

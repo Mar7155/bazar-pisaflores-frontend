@@ -15,6 +15,8 @@ export interface Category {
   name: string;
   created_by?: string | null;
   created_at: string;
+  /** Negocios activos en la categoría. Lo manda GET /categories. */
+  business_count?: number;
 }
 
 export interface Business {
@@ -91,4 +93,6 @@ export interface FlashOffer {
   created_at: string;
 
   business?: Business;
+  /** Nombre del negocio. Lo manda GET /flash-offers/active ya resuelto. */
+  businessName?: string;
 }

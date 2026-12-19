@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackageOpen, ArrowLeft, LayoutDashboard, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getBusinessProductById, getBusinessById } from "@/lib/api";
+import { getBusinessProductById, getOwnerBusinessesById } from "@/lib/api";
 import { ProductEditForm } from "@/components/dashboard/product-edit-form";
 import { MediaManager } from "@/components/dashboard/media-manager";
 import { DeleteProductButton } from "@/components/dashboard/delete-product-button";
@@ -18,7 +18,7 @@ export default async function DashboardProductPage({
    // Parallel fetch for business and product data
    const [product, business] = await Promise.all([
       getBusinessProductById(businessId, productId),
-      getBusinessById(businessId)
+      getOwnerBusinessesById(businessId)
    ]);
 
    if (!product || !business) {
@@ -30,7 +30,7 @@ export default async function DashboardProductPage({
          {/* Navigation & Actions Header */}
          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/50 pb-6">
             <div className="flex items-center gap-4">
-               <Button variant="ghost" size="icon" asChild className="rounded-full border border-border shadow-sm">
+               <Button variant="ghost" size="icon" asChild className="rounded-lg border border-border shadow-sm">
                   <Link href={`/dashboard/businesses/${businessId}/products`}>
                      <ArrowLeft className="w-5 h-5 text-muted-foreground hover:text-foreground" />
                   </Link>
@@ -51,7 +51,7 @@ export default async function DashboardProductPage({
                   productId={productId} 
                   productName={product.name} 
                />
-               <Button variant="secondary" asChild className="font-bold gap-2 rounded-xl h-11 px-6 shadow-sm">
+               <Button variant="secondary" asChild className="font-bold gap-2 rounded-xl min-h-12 px-6 shadow-sm">
                   <Link href={`/dashboard/businesses/${businessId}`}>
                      <LayoutDashboard className="w-4 h-4" /> Ir al Panel
                   </Link>

@@ -1,21 +1,26 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import {
-  Route, Users, Package, Car, MapPin, Flag,
-  Loader2, Clock, Phone,
+  Route, Users, Package, MapPin, Flag,
+  Loader2, Clock, Phone, ChevronDown,
 } from "lucide-react";
 
 import { getTravelRoutes, type TravelRoute } from "@/lib/api";
-import { appToast } from "@/lib/toast";
+import {
+  RouteSearch, EMPTY_FILTERS, countActiveFilters,
+  type RouteFilters,
+} from "@/components/travels/route-search";
+import { RouteCard } from "@/components/travels/route-card";
 import { MAP_CENTER, MAP_DEFAULT_ZOOM } from "@/lib/map-config";
 import {
   Map, MapControls, MapMarker, MarkerContent, MarkerPopup, MapRoute,
 } from "@/components/ui/map";
-import { getWhatsAppLink } from "@/lib/utils";
+import { getWhatsAppLink, formatDuration } from "@/lib/utils";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
@@ -102,7 +107,7 @@ function RoutePopupContent({ route }: { route: TravelRoute }) {
       {/* Duración estimada */}
       {route.estimated_duration && (
         <div className="text-xs text-muted-foreground">
-          ~{route.estimated_duration} min de trayecto
+          ~{formatDuration(route.estimated_duration)} de trayecto
         </div>
       )}
 
@@ -185,208 +190,238 @@ function StopPin({ lng, lat }: { lng: number; lat:number }) {
 // PÁGINA PRINCIPAL
 // ─────────────────────────────────────────────────────────────────────────────
 
-type FilterMode = "all" | "passengers" | "packages";
+// ─────────────────────────────────────────────────────────────────────────────
+// FILTRADO
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Recorte que el backend no puede hacer.
+ *
+ * `GET /travel-routes` filtra por origen, destino, paquetería y `min_seats`,
+ * pero su parámetro `date` es solo un límite INFERIOR. Para acotar "hoy" o
+ * "mañana" a un único día, y para la franja horaria, el recorte superior se
+ * aplica aquí sobre el conjunto ya reducido por el servidor.
+ */
+function applyLocalFilters(routes: TravelRoute[], f: RouteFilters): TravelRoute[] {
+  if (f.day === "any" && f.time === "any") return routes;
+
+  const now = new Date();
+  const startOfDay = (offsetDays: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + offsetDays);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  return routes.filter((r) => {
+    const d = new Date(r.departure_time);
+    if (Number.isNaN(d.getTime())) return false;
+
+    if (f.day !== "any") {
+      const from = startOfDay(f.day === "today" ? 0 : 1);
+      const to = startOfDay(f.day === "today" ? 1 : 2);
+      if (d < from || d >= to) return false;
+    }
+
+    if (f.time !== "any") {
+      const h = d.getHours();
+      if (f.time === "morning"   && h >= 12) return false;
+      if (f.time === "afternoon" && (h < 12 || h >= 18)) return false;
+      if (f.time === "evening"   && h < 18) return false;
+    }
+
+    return true;
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PÁGINA PRINCIPAL
+// ─────────────────────────────────────────────────────────────────────────────
 
 export default function TravelsPage() {
-  const [routes,      setRoutes]      = useState<TravelRoute[]>([]);
-  const [isLoading,   setIsLoading]   = useState(true);
-  const [filterMode,  setFilterMode]  = useState<FilterMode>("all");
+  const [filters, setFilters]     = useState<RouteFilters>(EMPTY_FILTERS);
+  const [showMap, setShowMap]     = useState(false);
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number } | null>(null);
+  // Cuando varios hacen el mismo trayecto, las lineas se tapan entre si. Con
+  // una seleccionada, las demas se atenuan y se ve cual es cual.
+  const [seleccionada, setSeleccionada] = useState<string | null>(null);
 
-  // Fetch de rutas — reacciona al cambio de filtro
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
+  // Lo que el servidor sí sabe filtrar. La clave incluye cada filtro remoto,
+  // así que TanStack vuelve a pedir solo cuando uno de ellos cambia — y los
+  // resultados anteriores se cachean al volver atrás.
+  const serverFilters = {
+    origin:           filters.origin.trim()      || undefined,
+    destination:      filters.destination.trim() || undefined,
+    accepts_packages: filters.acceptsPackages    || undefined,
+    min_seats:        filters.minSeats > 0 ? filters.minSeats : undefined,
+  };
 
-    const opts = {
-      limit:            50,
-      accepts_packages: filterMode === "packages" ? true : undefined,
-    };
+  const { data: routes = [], isPending } = useQuery({
+    queryKey: ["travel-routes", serverFilters],
+    queryFn:  () => getTravelRoutes({ limit: 50, ...serverFilters }).then(r => r.data),
+  });
 
-    getTravelRoutes(opts).then(res => {
-      if (cancelled) return;
-      // Si el filtro es "passengers", mostrar solo las que NO aceptan paquetes exclusivamente
-      // (rutas que aceptan pasajeros — todas las activas excepto las puras de paquetería)
-      const data = filterMode === "passengers"
-        ? res.data.filter(r => r.available_seats > 0)
-        : res.data;
-      setRoutes(data);
-      setIsLoading(false);
-    });
-
-    return () => { cancelled = true; };
-  }, [filterMode]);
-
-  // GPS del visitante — solo en memoria
-  const handleLocate = useCallback(
-    ({ longitude, latitude }: { longitude: number; latitude: number }) => {
-      setUserLocation({ lng: longitude, lat: latitude });
+  // Catálogo de lugares para el autocompletado. Va sin filtros a propósito:
+  // las sugerencias no deben vaciarse mientras la persona escribe.
+  const { data: allPlaces = [] } = useQuery({
+    queryKey: ["travel-places"],
+    queryFn: async () => {
+      const res = await getTravelRoutes({ limit: 50 });
+      const names = new Set<string>();
+      for (const r of res.data) {
+        if (r.origin_name) names.add(r.origin_name);
+        if (r.dest_name) names.add(r.dest_name);
+      }
+      return [...names].sort((a, b) => a.localeCompare(b, "es"));
     },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const visible = useMemo(() => applyLocalFilters(routes, filters), [routes, filters]);
+
+  const handleLocate = useCallback(
+    ({ longitude, latitude }: { longitude: number; latitude: number }) =>
+      setUserLocation({ lng: longitude, lat: latitude }),
     []
   );
 
-  // Estadísticas rápidas
-  const totalPassengers = routes.reduce((s, r) => s + r.available_seats, 0);
-  const withPackages    = routes.filter(r => r.accepts_packages).length;
+  const focusMap = useCallback(() => {
+    setShowMap(true);
+    requestAnimationFrame(() =>
+      document.getElementById("mapa-viajes")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+  }, []);
+
+  const activeCount = countActiveFilters(filters);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-border bg-background px-4 pt-6 pb-2">
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <Route className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+          Viajes y encomiendas
+        </h1>
+        <p className="mt-1 text-base text-muted-foreground">
+          Busca quién sale hacia donde vas, a qué hora, con cuántos lugares y si lleva paquetes.
+        </p>
+      </header>
 
-      {/* ── Barra superior de controles ──────────────────────────────────── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 flex-wrap gap-3">
+      <RouteSearch
+        filters={filters}
+        onChange={setFilters}
+        knownPlaces={allPlaces}
+        resultCount={visible.length}
+        isLoading={isPending}
+      />
 
-        {/* Título + estadísticas */}
-        <div className="flex items-center gap-3">
-          <Route className="w-5 h-5 text-primary" />
-          <div>
-            <h1 className="font-black text-base leading-none">Viajes y Encomiendas</h1>
-            {!isLoading && (
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {routes.length} ruta{routes.length !== 1 ? "s" : ""} activa{routes.length !== 1 ? "s" : ""}
-                {" · "}{totalPassengers} lugar{totalPassengers !== 1 ? "es" : ""}
-                {" · "}{withPackages} aceptan paquetes
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Filtros tipo toggle */}
-        <div className="flex items-center gap-1 bg-muted/40 rounded-xl p-1">
-          {([
-            { key: "all",        icon: <Route   className="w-3.5 h-3.5" />, label: "Todos"        },
-            { key: "passengers", icon: <Car     className="w-3.5 h-3.5" />, label: "🚗 Pasajeros"  },
-            { key: "packages",   icon: <Package className="w-3.5 h-3.5" />, label: "📦 Paquetería" },
-          ] as { key: FilterMode; icon: React.ReactNode; label: string }[]).map(f => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setFilterMode(f.key)}
-              className={
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors " +
-                (filterMode === f.key
-                  ? "bg-background shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground")
-              }
-            >
-              {f.icon}
-              <span className="hidden sm:inline">{f.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Mapa ────────────────────────────────────────────────────────── */}
-      <div className="flex-1 relative">
-        <Map
-          center={MAP_CENTER}
-          zoom={MAP_DEFAULT_ZOOM - 2}
+      {/* ── Mapa, plegado por defecto en móvil ──────────────────────────── */}
+      <div id="mapa-viajes" className="border-b border-border">
+        <button
+          type="button"
+          onClick={() => setShowMap((v) => !v)}
+          aria-expanded={showMap}
+          aria-controls="panel-mapa-viajes"
+          className="flex min-h-12 w-full items-center justify-between px-4 text-base font-bold text-foreground"
         >
-          <MapControls
-            showZoom
-            showLocate
-            showFullscreen
-            position="bottom-right"
-            onLocate={handleLocate}
+          <span className="flex items-center gap-2">
+            <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
+            {showMap ? "Ocultar el mapa" : "Ver los trayectos en el mapa"}
+          </span>
+          <ChevronDown
+            className={"h-5 w-5 transition-transform " + (showMap ? "rotate-180" : "")}
+            aria-hidden="true"
           />
+        </button>
 
-          {/* Rutas y pines */}
-          {routes.map(route => {
-            const coords = extractRouteCoords(route.waypoints);
-            return (
-              <span key={route.id}>
-                {/* Línea de ruta — solo si hay geometría válida */}
-                {coords && coords.length >= 2 && (
-                  <MapRoute
-                    id={"route-" + route.id}
-                    coordinates={coords}
-                    color={route.route_color || "#3b82f6"}
-                    width={4}
-                    opacity={0.75}
-                  />
-                )}
+        {showMap && (
+          <div id="panel-mapa-viajes" className="relative h-[60vh] min-h-80">
+            <Map center={MAP_CENTER} zoom={MAP_DEFAULT_ZOOM - 2}>
+              <MapControls showZoom showLocate showFullscreen position="bottom-right" onLocate={handleLocate} />
 
-                {/* Pin de origen */}
-                <OriginPin route={route} />
+              {visible.map((route) => {
+                const coords = extractRouteCoords(route.waypoints);
+                const esta   = seleccionada === route.id;
+                const hayUna = seleccionada !== null;
+                return (
+                  <span key={route.id}>
+                    {coords && coords.length >= 2 && (
+                      <MapRoute
+                        id={"route-" + route.id}
+                        coordinates={coords}
+                        color={route.route_color || "#14593c"}
+                        width={esta ? 6 : 3}
+                        opacity={hayUna ? (esta ? 1 : 0.18) : 0.55}
+                        onClick={() => setSeleccionada(esta ? null : route.id)}
+                      />
+                    )}
+                    <OriginPin route={route} />
+                    {Array.isArray((route.waypoints as Record<string, unknown>).stops) &&
+                      ((route.waypoints as Record<string, unknown>).stops as { lat: number; lng: number }[])
+                        .map((stop, i) => (
+                          <StopPin key={"stop-" + route.id + "-" + i} lng={stop.lng} lat={stop.lat} />
+                        ))}
+                    <DestinationPin route={route} />
+                  </span>
+                );
+              })}
 
-                {/* Pins de paradas intermedias — extraídos de waypoints.stops */}
-                {Array.isArray((route.waypoints as Record<string, unknown>).stops) &&
-                  ((route.waypoints as Record<string, unknown>).stops as { lat: number; lng: number }[])
-                    .map((stop, i) => (
-                      <StopPin key={"stop-" + route.id + "-" + i} lng={stop.lng} lat={stop.lat} />
-                    ))
-                }
-                {/* Pin de destino */}
-                <DestinationPin route={route} />
-              </span>
-            );
-          })}
-
-          {/* Marcador de posición del visitante */}
-          {userLocation && (
-            <MapMarker longitude={userLocation.lng} latitude={userLocation.lat}>
-              <MarkerContent>
-                <div className="relative flex items-center justify-center">
-                  <span className="absolute inline-flex w-5 h-5 rounded-full bg-blue-400/40 animate-ping" />
-                  <span className="relative inline-flex w-3.5 h-3.5 rounded-full bg-blue-500 border-2 border-white shadow-md" />
-                </div>
-              </MarkerContent>
-            </MapMarker>
-          )}
-        </Map>
-
-        {/* Overlay de carga */}
-        {isLoading && (
-          <div className="absolute inset-0 flex items-end justify-center pb-8 pointer-events-none z-10">
-            <div className="bg-background/90 backdrop-blur-sm border border-border rounded-full px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-lg">
-              <Loader2 className="w-4 h-4 animate-spin text-primary" />
-              Cargando rutas...
-            </div>
+              {userLocation && (
+                <MapMarker longitude={userLocation.lng} latitude={userLocation.lat}>
+                  <MarkerContent>
+                    <div className="relative flex items-center justify-center">
+                      <span className="absolute inline-flex h-5 w-5 animate-ping rounded-full bg-primary/40" />
+                      <span className="relative inline-flex h-3.5 w-3.5 rounded-lg border-2 border-white bg-primary shadow-md" />
+                    </div>
+                  </MarkerContent>
+                </MapMarker>
+              )}
+            </Map>
           </div>
         )}
+      </div>
 
-        {/* Estado vacío sobre el mapa */}
-        {!isLoading && routes.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-            <div className="bg-background/90 backdrop-blur-sm border border-border rounded-2xl p-6 text-center shadow-xl max-w-xs pointer-events-auto">
-              <Route className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="font-bold">Sin rutas disponibles</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {filterMode === "packages"
-                  ? "No hay viajes que acepten paquetería en este momento."
-                  : "No hay viajes activos por el momento."}
-              </p>
+      {/* ── Resultados ──────────────────────────────────────────────────── */}
+      <section aria-label="Viajes encontrados" className="flex flex-col gap-3 px-4 py-4">
+        {isPending ? (
+          <p className="flex items-center justify-center gap-2 py-12 text-base text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+            Buscando viajes…
+          </p>
+        ) : visible.length > 0 ? (
+          <>
+            {visible.map((route) => (
+              <RouteCard
+                key={route.id}
+                route={route}
+                onFocusMap={() => { setSeleccionada(route.id); focusMap(); }}
+              />
+            ))}
+          </>
+        ) : (
+          /* El vacío es una invitación a actuar, no un callejón sin salida */
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-center">
+            <Route className="h-10 w-10 text-muted-foreground/40" aria-hidden="true" />
+            <p className="text-lg font-bold">
+              {filters.destination
+                ? `No hay viajes a ${filters.destination} con esos filtros`
+                : "Ningún viaje coincide con esos filtros"}
+            </p>
+            <p className="max-w-sm text-base text-muted-foreground">
+              Prueba con otro día o quita algún filtro. Los viajes se publican con
+              poca anticipación, así que vale la pena volver a mirar más tarde.
+            </p>
+            {activeCount > 0 && (
               <button
                 type="button"
-                onClick={() => setFilterMode("all")}
-                className="mt-3 text-xs text-primary underline underline-offset-2"
+                onClick={() => setFilters(EMPTY_FILTERS)}
+                className="mt-1 flex min-h-12 items-center rounded-md bg-primary px-5 text-base font-bold text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 Ver todos los viajes
               </button>
-            </div>
+            )}
           </div>
         )}
-
-        {/* Leyenda flotante — desktop */}
-        {!isLoading && routes.length > 0 && (
-          <div className="absolute bottom-10 left-3 hidden md:flex flex-col gap-2 bg-background/90 backdrop-blur-sm border border-border rounded-xl p-3 shadow-md z-10">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">
-              Referencia
-            </p>
-            <div className="flex items-center gap-2 text-xs">
-              <div className="w-3 h-3 rounded-full bg-green-500 border border-white/50" />
-              <span>Punto de origen</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <div className="w-3 h-3 rounded-full bg-red-600 border border-white/50" />
-              <span>Punto de destino</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <div className="w-5 h-1 rounded-full bg-blue-500" />
-              <span>Trayecto</span>
-            </div>
-          </div>
-        )}
-      </div>
+      </section>
     </div>
   );
 }

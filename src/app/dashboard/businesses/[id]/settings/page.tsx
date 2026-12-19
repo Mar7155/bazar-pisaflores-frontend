@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getBusinessById, getCategories } from "@/lib/api";
+import { getOwnerBusinessesById, getCategories } from "@/lib/api";
 import { BusinessSettingsForm } from "@/components/dashboard/business-settings-form";
 
 export default async function BusinessSettingsPage({
@@ -10,7 +10,7 @@ export default async function BusinessSettingsPage({
    const { id } = await params;
 
    // Fetch data on the server - no CORS issues here
-   const business = await getBusinessById(id);
+   const business = await getOwnerBusinessesById(id);
    const categories = await getCategories();
 
    if (!business) {

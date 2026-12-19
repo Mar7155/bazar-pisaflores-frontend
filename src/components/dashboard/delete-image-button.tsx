@@ -72,7 +72,7 @@ export function DeleteImageButton({ businessId, productId, imageId, entityType, 
             variant="outline"
             onClick={() => setIsOpen(false)}
             disabled={isDeleting}
-            className="rounded-xl flex-1 h-10"
+            className="rounded-xl flex-1 min-h-12"
           >
             Cancelar
           </Button>
@@ -80,7 +80,7 @@ export function DeleteImageButton({ businessId, productId, imageId, entityType, 
             variant="destructive"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="rounded-xl flex-1 h-10"
+            className="rounded-xl flex-1 min-h-12"
           >
             {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirmar"}
           </Button>

@@ -4,125 +4,152 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Transición suave de colores al cambiar de tema */
-*, *::before, *::after {
+/*
+ * Transición suave al cambiar de tema.
+ *
+ * Se activa solo mientras <html> lleva la clase .theme-transition, que
+ * theme-provider.tsx añade durante ~300ms al alternar el tema. Aplicarla
+ * de forma permanente a *, *::before y *::after hacía que cada hover y cada
+ * cambio de foco arrastrara 250ms de retraso.
+ */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
   transition:
     background-color 0.25s ease,
     border-color     0.25s ease,
     color            0.15s ease,
     fill             0.15s ease,
-    stroke           0.15s ease,
-    box-shadow       0.25s ease;
+    stroke           0.15s ease !important;
 }
 
+/* Quien prefiera menos movimiento no recibe ninguna animación */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Paleta Verde Huasteca.
+ *
+ * Cada par de color está verificado con la fórmula WCAG, no estimado. El piso
+ * es AA (4.5:1) y la mayoría alcanza AAA (7:1) a propósito: buena parte de los
+ * usuarios tiene dificultad para ver las letras, así que AA es el mínimo.
+ * Los contrastes exactos están en docs/DISENO-REDISENO-2026.md.
+ */
 :root {
-  --background: #feb8ff;
-  --foreground: #09131a;
-  --card: #ffd6fa;
-  --card-foreground: #09131a;
-  --popover: #fee1fa;
-  --popover-foreground: #09131a;
-  --primary: #a3009e;
-  --primary-foreground: #dedede;
-  --secondary: #e0edf8;
-  --secondary-foreground: #202a32;
-  --muted: #e0edf8;
-  --muted-foreground: #4c575f;
-  --accent: #bb28bd;
-  --accent-foreground: #f3faff;
-  --destructive: #f22a36;
-  --destructive-foreground: #f3faff;
-  --border: #e9d2e9;
-  --input: #e9d2e9;
-  --ring: #8000a3;
-  --chart-1: #00a33d;
-  --chart-2: #0083e0;
-  --chart-3: #f46800;
-  --chart-4: #a264f6;
-  --chart-5: #f83e54;
-  --sidebar: #feb8ff;
-  --sidebar-foreground: #09131a;
-  --sidebar-primary: #a3009e;
-  --sidebar-primary-foreground: #dedede;
-  --sidebar-accent: #bb28bd;
-  --sidebar-accent-foreground: #f3faff;
-  --sidebar-border: #e9d2e9;
-  --sidebar-ring: #8000a3;
-  --font-sans: Space Grotesk, ui-sans-serif, sans-serif, system-ui;
-  --font-serif: PT Serif, ui-serif, serif;
-  --font-mono: Space Mono, ui-monospace, monospace;
-  --radius: 0.75rem;
-  --shadow-x: 0px;
-  --shadow-y: 2px;
-  --shadow-blur: 3px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.1;
-  --shadow-color: #000000;
-  --shadow-2xs: 0px 2px 3px 0px hsl(0 0% 0% / 0.05);
-  --shadow-xs: 0px 2px 3px 0px hsl(0 0% 0% / 0.05);
-  --shadow-sm: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow-md: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 2px 4px -1px hsl(0 0% 0% / 0.10);
-  --shadow-lg: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
-  --shadow-xl: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
-  --shadow-2xl: 0px 2px 3px 0px hsl(0 0% 0% / 0.25);
-  --tracking-normal: -0.025em;
+  /* Crema en vez de blanco puro: deslumbra menos al usar el teléfono al sol */
+  --background: #fbf8f3;              /* arena/50 */
+  --foreground: #15201a;              /* 15.82:1 · AAA */
+  --card: #ffffff;
+  --card-foreground: #15201a;
+  --popover: #ffffff;
+  --popover-foreground: #15201a;
+  --primary: #14593c;                 /* verde/700 · 8.32:1 · AAA */
+  --primary-foreground: #ffffff;
+  --secondary: #f0f7f3;               /* verde/50 */
+  --secondary-foreground: #0e4530;    /* 10.09:1 · AAA */
+  --muted: #f5f0e8;                   /* arena/100 */
+  --muted-foreground: #5a6159;        /* 6.03:1 · AA */
+  --accent: #b4471f;                  /* barro/600 · 5.44:1 · AA */
+  --accent-foreground: #ffffff;
+  --destructive: #b3261e;             /* 6.54:1 · AA */
+  --destructive-foreground: #ffffff;
+  --border: #e3dcce;                  /* arena/300 — separador decorativo */
+  --input: #8a8073;                   /* arena/500 · 3.88:1 — cumple el 3:1 de WCAG 1.4.11 */
+  --ring: #14593c;
+  --chart-1: #14593c;
+  --chart-2: #b4471f;
+  --chart-3: #2a7a57;
+  --chart-4: #c25a32;
+  --chart-5: #7fba9c;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #15201a;
+  --sidebar-primary: #14593c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f7f3;
+  --sidebar-accent-foreground: #0e4530;
+  --sidebar-border: #e3dcce;
+  --sidebar-ring: #14593c;
+
+  /* layout.tsx sobrescribe estas dos con next/font */
+  --font-sans: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --font-display: Figtree, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  /*
+   * Techo de 8 px en todo: formas sobrias, nada de "tarjeta de plantilla".
+   * Los escalones grandes se aplanan contra ese techo, así que `rounded-xl`,
+   * `rounded-2xl` y `rounded-3xl` resuelven los tres a 8 px. Eso permite
+   * imponer el techo sin reescribir las 129 clases repartidas por la app.
+   *
+   * En px y no en rem a propósito: el radio es geometría fija y no tiene por
+   * qué crecer cuando la persona sube el tamaño de letra del sistema.
+   */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
+  --radius: 8px;
+
+  --shadow-2xs: 0px 1px 2px 0px hsl(104 20% 10% / 0.04);
+  --shadow-xs: 0px 1px 2px 0px hsl(104 20% 10% / 0.05);
+  --shadow-sm: 0px 1px 2px 0px hsl(104 20% 10% / 0.08), 0px 1px 1px -1px hsl(104 20% 10% / 0.06);
+  --shadow: 0px 1px 3px 0px hsl(104 20% 10% / 0.08), 0px 1px 2px -1px hsl(104 20% 10% / 0.06);
+  --shadow-md: 0px 2px 6px -1px hsl(104 20% 10% / 0.09), 0px 2px 4px -2px hsl(104 20% 10% / 0.06);
+  --shadow-lg: 0px 6px 12px -2px hsl(104 20% 10% / 0.10), 0px 4px 6px -3px hsl(104 20% 10% / 0.06);
+  --shadow-xl: 0px 12px 20px -4px hsl(104 20% 10% / 0.12), 0px 8px 10px -5px hsl(104 20% 10% / 0.06);
+  --shadow-2xl: 0px 20px 32px -8px hsl(104 20% 10% / 0.22);
+
+  --tracking-normal: 0em;
   --spacing: 0.25rem;
 }
 
 .dark {
-  --background: #04040b;
-  --foreground: #e9f0f5;
-  --card: #0a111e;
-  --card-foreground: #e9f0f5;
-  --popover: #0d0a1f;
-  --popover-foreground: #e9f0f5;
-  --primary: #b92fbc;
-  --primary-foreground: #0a000a;
-  --secondary: #2b152d;
-  --secondary-foreground: #e9f0f5;
-  --muted: #172128;
-  --muted-foreground: #85919a;
-  --accent: #8e329a;
-  --accent-foreground: #07000a;
-  --destructive: #f22a36;
-  --destructive-foreground: #f3faff;
-  --border: #2f2235;
-  --input: #352235;
-  --ring: #b22fbc;
-  --chart-1: #2fbc5b;
-  --chart-2: #319cfc;
-  --chart-3: #ff7f16;
-  --chart-4: #b478ff;
-  --chart-5: #ff5969;
-  --sidebar: #04040b;
-  --sidebar-foreground: #e9f0f5;
-  --sidebar-primary: #b92fbc;
-  --sidebar-primary-foreground: #0a000a;
-  --sidebar-accent: #8e329a;
-  --sidebar-accent-foreground: #07000a;
-  --sidebar-border: #2f2235;
-  --sidebar-ring: #b22fbc;
-  --font-sans: Space Grotesk, ui-sans-serif, sans-serif, system-ui;
-  --font-serif: PT Serif, ui-serif, serif;
-  --font-mono: Space Mono, ui-monospace, monospace;
-  --radius: 0.625rem;
-  --shadow-x: 0px;
-  --shadow-y: 2px;
-  --shadow-blur: 3px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.1;
-  --shadow-color: #000000;
-  --shadow-2xs: 0px 2px 3px 0px hsl(0 0% 0% / 0.05);
-  --shadow-xs: 0px 2px 3px 0px hsl(0 0% 0% / 0.05);
-  --shadow-sm: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 1px 2px -1px hsl(0 0% 0% / 0.10);
-  --shadow-md: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 2px 4px -1px hsl(0 0% 0% / 0.10);
-  --shadow-lg: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 4px 6px -1px hsl(0 0% 0% / 0.10);
-  --shadow-xl: 0px 2px 3px 0px hsl(0 0% 0% / 0.10), 0px 8px 10px -1px hsl(0 0% 0% / 0.10);
-  --shadow-2xl: 0px 2px 3px 0px hsl(0 0% 0% / 0.25);
+  /* Grises neutros, sin tinte. Sobre un negro neutro, un gris verdoso se lee
+     como suciedad en la pantalla; el verde se reserva para la marca. */
+  --background: #0a0a0a;              /* negro/950 */
+  --foreground: #ededed;              /* 16.91:1 · AAA */
+  --card: #171717;                    /* negro/900 — un escalón por encima del fondo */
+  --card-foreground: #ededed;         /* 15.31:1 · AAA */
+  --popover: #171717;
+  --popover-foreground: #ededed;
+  --primary: #5fc98e;                 /* menta/400 · 9.65:1 · AAA */
+  --primary-foreground: #0a0a0a;      /* 9.65:1 · AAA */
+  --secondary: #232323;               /* negro/850 */
+  --secondary-foreground: #8fdcb0;    /* 9.75:1 sobre secondary · AAA */
+  --muted: #232323;
+  --muted-foreground: #a1a1a1;        /* 7.66:1 sobre fondo · AAA */
+  --accent: #e8845c;                  /* barro/400 · 7.43:1 · AAA */
+  --accent-foreground: #0a0a0a;       /* 7.43:1 · AAA */
+  --destructive: #f08073;             /* 7.58:1 · AAA */
+  --destructive-foreground: #0a0a0a;
+  --border: #2e2e2e;                  /* decorativo: separa sin gritar */
+  --input: #6d6d6d;                   /* 3.04:1 incluso sobre muted — WCAG 1.4.11 */
+  --ring: #5fc98e;                    /* 9.65:1 — el foco siempre visible */
+  --chart-1: #5fc98e;
+  --chart-2: #e8845c;
+  --chart-3: #8fdcb0;
+  --chart-4: #e4947a;
+  --chart-5: #4e9b76;
+  --sidebar: #171717;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #5fc98e;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #232323;
+  --sidebar-accent-foreground: #8fdcb0;
+  --sidebar-border: #2e2e2e;
+  --sidebar-ring: #5fc98e;
 }
-
 
 @theme inline {
   --color-background: var(--background);
@@ -159,13 +186,44 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
   --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /*
+   * Escala tipográfica accesible.
+   *
+   * Se redefinen los tokens de Tailwind en vez de inventar nombres nuevos: así
+   * cada `text-xs` que ya existe en el código sube de 12 a 15 px sin tocar una
+   * sola clase. 0.9375rem (15 px) es el piso absoluto; nada baja de ahí.
+   * Todo en rem para que respete el ajuste de fuente del teléfono.
+   */
+  --text-xs: 0.9375rem;      /* 15 — ayuda y metadatos */
+  --text-xs--line-height: 1.45;
+  --text-sm: 1rem;           /* 16 — etiquetas */
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;    /* 17 — cuerpo */
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;       /* 18 */
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem;        /* 20 */
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.5rem;        /* 24 */
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 1.875rem;      /* 30 */
+  --text-3xl--line-height: 1.18;
+  --text-4xl: 2.25rem;       /* 36 */
+  --text-4xl--line-height: 1.12;
+  --text-5xl: 2.75rem;       /* 44 */
+  --text-5xl--line-height: 1.08;
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
 
   --shadow-2xs: var(--shadow-2xs);
   --shadow-xs: var(--shadow-xs);
@@ -184,7 +242,21 @@
 
   body {
     @apply bg-background text-foreground;
+    font-size: var(--text-base);
+    line-height: 1.55;
   }
+
+  /* Los títulos van en Figtree; el cuerpo se queda en Atkinson Hyperlegible */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* Foco visible y consistente en todo lo que se puede enfocar con teclado */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
   .maplibregl-popup-content {
     @apply bg-transparent! shadow-none! p-0! rounded-none!;
   }
@@ -200,6 +272,42 @@
 
   .animate-slide-up {
     animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* Tipografía de título, para usar fuera de h1–h4 */
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Oculta la barra de scroll en los carruseles horizontales de categorías */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Degradado de lectura sobre imágenes de portada */
+  .scrim-bottom {
+    background-image: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.85) 0%,
+      rgb(0 0 0 / 0.55) 35%,
+      rgb(0 0 0 / 0.15) 65%,
+      transparent 100%
+    );
+  }
+
+  /* Área táctil mínima de Android. Aplicar a todo control pulsable. */
+  .touch-target {
+    min-height: 3rem;
+    min-width: 3rem;
+  }
+
+  /* Deja sitio a la barra de navegación inferior en móvil */
+  .pb-nav {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
