@@ -18,12 +18,13 @@ import {
 import {
   MAP_CENTER,
   MAP_EDITOR_ZOOM,
+  MEXICO_BOUNDS,
 } from "@/lib/map-config";
 
 // ── Bounding box aproximado de 150 km alrededor de Pisaflores ─────────────────
 // SW: [-100.58, 18.78]  NE: [-97.88, 21.48]
-const BOUNDS_SW: [number, number] = [-100.58, 18.78]; // [lng, lat]
-const BOUNDS_NE: [number, number] = [-97.88,  21.48];
+// El limite es el pais: ver MEXICO_BOUNDS en lib/map-config.ts
+const [BOUNDS_SW, BOUNDS_NE] = MEXICO_BOUNDS;
 
 function clampToBounds(lng: number, lat: number): { lng: number; lat: number; clamped: boolean } {
   const clampedLng = Math.min(Math.max(lng, BOUNDS_SW[0]), BOUNDS_NE[0]);
@@ -91,7 +92,7 @@ export default function BusinessMapEditorPage({
 
       {/* Header */}
       <div className="flex items-center gap-3 pb-4 border-b border-border">
-        <Button variant="ghost" size="icon" asChild className="rounded-full shrink-0">
+        <Button variant="ghost" size="icon" asChild className="rounded-lg shrink-0">
           <Link href={`/dashboard/businesses/${id}`}>
             <ArrowLeft className="w-5 h-5" />
           </Link>

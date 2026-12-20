@@ -6,9 +6,9 @@ import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, ExternalLink, Clock, Map as MapIcon } from "lucide-react";
 import { getBusinesses } from "@/lib/api";
-import { getImageUrl } from "@/lib/utils";
-import { getPinColor, MAP_CENTER, MAP_DEFAULT_ZOOM } from "@/lib/map-config";
-import type { Business, Schedule } from "@/types";
+import { getImageUrl, isOpenNow } from "@/lib/utils";
+import { getPinColor, MAP_CENTER, MAP_DEFAULT_ZOOM, MEXICO_BOUNDS } from "@/lib/map-config";
+import type { Business } from "@/types";
 import {
   Map,
   MapControls,
@@ -17,115 +17,85 @@ import {
   MarkerPopup,
 } from "@/components/ui/map";
 
-// ── Bounding box de ~150km alrededor de Pisaflores ────────────────────────────
-const MAP_BOUNDS: [[number, number], [number, number]] = [
-  [-100.58, 18.78], // SW [lng, lat]
-  [-97.88,  21.48], // NE [lng, lat]
-];
+// El limite es el pais: ver MEXICO_BOUNDS en lib/map-config.ts
 
-// ── Helpers de horario ────────────────────────────────────────────────────────
-
-/** Convierte "HH:MM" o "HH:MM:SS" a minutos desde medianoche */
-function timeToMinutes(t: string): number {
-  const [hh, mm] = t.split(":").map(Number);
-  return hh * 60 + (mm ?? 0);
-}
-
-/**
- * Devuelve si el negocio está abierto ahora basándose en sus schedules.
- * Día de semana: 0 = Domingo … 6 = Sábado (igual que JS Date.getDay())
- */
-function isOpenNow(schedules: Schedule[] | undefined): boolean {
-  if (!schedules || schedules.length === 0) return false;
-  const now    = new Date();
-  const dow    = now.getDay();                   // 0-6
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-
-  const todaySchedule = schedules.find(s => s.day_of_week === dow);
-  if (!todaySchedule || todaySchedule.is_closed) return false;
-
-  const opens  = timeToMinutes(todaySchedule.opens_at);
-  const closes = timeToMinutes(todaySchedule.closes_at);
-
-  // Maneja cierre pasada la medianoche
-  if (closes <= opens) {
-    return nowMin >= opens || nowMin < closes;
-  }
-  return nowMin >= opens && nowMin < closes;
-}
+/** Desde este zoom se escriben los nombres junto al pin. */
+const ZOOM_ETIQUETAS = 15;
 
 // ── Componente: popup de un negocio ──────────────────────────────────────────
 
 function BusinessPopupContent({ business }: { business: Business }) {
   const open = isOpenNow(business.schedules);
 
+  // Miniatura cuadrada y pequeña, al lado del texto. Con la foto 3:4 a todo lo
+  // ancho el globo medía ~500 px de alto y tapaba medio mapa.
   return (
-    <div className="w-60 flex flex-col gap-2">
-      {/* Imagen de portada */}
-      <div className="relative w-full h-28 rounded-lg overflow-hidden bg-muted">
+    <div className="flex w-64 items-start gap-2.5 p-2.5">
+      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted">
         <Image
           src={getImageUrl(business.coverImage, "sm")}
-          alt={business.name}
+          alt=""
           fill
           className="object-cover"
-          sizes="208px"
+          sizes="64px"
         />
       </div>
 
-      {/* Info */}
-      <div className="flex flex-col gap-1 p-2">
-        <p className="font-bold text-sm text-foreground leading-tight line-clamp-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="line-clamp-2 text-sm font-bold leading-tight text-foreground">
           {business.name}
         </p>
         {business.category && (
-          <p className="text-xs text-muted-foreground">{business.category.name}</p>
+          <p className="truncate text-xs text-muted-foreground">{business.category.name}</p>
         )}
-      </div>
-
-      {/* Badge abierto / cerrado */}
-      <div className="flex items-center gap-1.5 p-2">
-        <Clock className="w-3 h-3 text-muted-foreground" />
         <span
-          className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-            open
-              ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-              : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-          }`}
+          className={
+            "w-fit rounded-lg px-1.5 py-0.5 text-xs font-bold " +
+            (open
+              ? "bg-secondary text-secondary-foreground"
+              : "bg-muted text-muted-foreground")
+          }
         >
-          {open ? "Abierto ahora" : "Cerrado"}
+          {open ? "Abierto" : "Cerrado"}
         </span>
+        <Link
+          href={`/businesses/${business.id}`}
+          className="mt-0.5 flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          Ver negocio
+        </Link>
       </div>
-
-      {/* Botón de acción */}
-      <Link
-        href={`/businesses/${business.id}`}
-        className="w-full text-center text-xs font-bold py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center justify-center gap-1.5"
-      >
-        <ExternalLink className="w-3 h-3" />
-        Visitar Directorio
-      </Link>
     </div>
   );
 }
 
 // ── Marcador del negocio con popup ────────────────────────────────────────────
 
-function BusinessMarker({ business }: { business: Business }) {
+function BusinessMarker({ business, conEtiqueta }: { business: Business; conEtiqueta: boolean }) {
   if (business.latitude == null || business.longitude == null) return null;
 
   const color = getPinColor(business.category_id);
+  // Inicial dentro del pin: identifica el negocio a cualquier zoom sin ocupar
+  // espacio. El nombre completo solo aparece cuando hay sitio para escribirlo.
+  const inicial = business.name.trim().charAt(0).toUpperCase();
 
   return (
     <MapMarker longitude={business.longitude} latitude={business.latitude}>
       <MarkerContent>
-        <div className="relative flex flex-col items-center cursor-pointer group">
+        <div className="group relative flex cursor-pointer flex-col items-center">
           <div
-            className="w-7 h-7 rounded-full border-2 border-white shadow-lg flex items-center justify-center hover:scale-110 transition-transform"
+            className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-black text-white shadow-lg transition-transform hover:scale-110"
             style={{ backgroundColor: color }}
-          > 
-            <MapPin className="w-3.5 h-3.5 text-white fill-white" />
+          >
+            {inicial || <MapPin className="h-3.5 w-3.5 fill-white text-white" aria-hidden="true" />}
           </div>
-          <div className="w-0.5 h-2.5 opacity-60" style={{ backgroundColor: color }} />
+          <div className="h-2.5 w-0.5 opacity-60" style={{ backgroundColor: color }} />
+          {conEtiqueta && (
+            <span className="pointer-events-none max-w-28 truncate rounded bg-background/90 px-1 text-xs font-bold leading-tight text-foreground shadow-sm">
+              {business.name}
+            </span>
+          )}
         </div>
       </MarkerContent>
       <MarkerPopup closeButton className="p-0 overflow-hidden">
@@ -145,7 +115,7 @@ function UserLocationMarker({ lng, lat }: { lng: number; lat: number }) {
           {/* Onda pulsante exterior */}
           <span className="absolute inline-flex w-5 h-5 rounded-full bg-blue-400/40 animate-ping" />
           {/* Punto central */}
-          <span className="relative inline-flex w-3.5 h-3.5 rounded-full bg-blue-500 border-2 border-white shadow-md" />
+          <span className="relative inline-flex w-3.5 h-3.5 rounded-lg bg-blue-500 border-2 border-white shadow-md" />
         </div>
       </MarkerContent>
     </MapMarker>
@@ -170,6 +140,10 @@ export default function PublicMapPage() {
 
   // Estado de geolocalización del visitante — solo en memoria, nunca persiste
   const [userLocation, setUserLocation] = useState<{ lng: number; lat: number } | null>(null);
+  // El zoom se sigue para decidir si caben los nombres junto a los pines.
+  const [vista, setVista] = useState({
+    center: MAP_CENTER, zoom: MAP_DEFAULT_ZOOM, bearing: 0, pitch: 0,
+  });
 
   const handleLocate = useCallback(({ longitude, latitude }: { longitude: number; latitude: number }) => {
     setUserLocation({ lng: longitude, lat: latitude });
@@ -214,9 +188,9 @@ export default function PublicMapPage() {
       {/* Mapa — ocupa el resto de la pantalla */}
       <div className="flex-1 relative">
         <Map
-          center={MAP_CENTER}
-          zoom={MAP_DEFAULT_ZOOM}
-          maxBounds={MAP_BOUNDS}
+          viewport={vista}
+          onViewportChange={setVista}
+          maxBounds={MEXICO_BOUNDS}
         >
           <MapControls
             showZoom
@@ -228,7 +202,11 @@ export default function PublicMapPage() {
 
           {/* Pins de negocios */}
           {mappedBusinesses.map(business => (
-            <BusinessMarker key={business.id} business={business} />
+            <BusinessMarker
+              key={business.id}
+              business={business}
+              conEtiqueta={vista.zoom >= ZOOM_ETIQUETAS}
+            />
           ))}
 
           {/* Marcador de posición del visitante */}
@@ -240,7 +218,7 @@ export default function PublicMapPage() {
         {/* Overlay de carga */}
         {isLoading && (
           <div className="absolute inset-0 flex items-end justify-center pb-8 pointer-events-none z-10">
-            <div className="bg-background/90 backdrop-blur-sm border border-border rounded-full px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-lg">
+            <div className="bg-background/90 backdrop-blur-sm border border-border rounded-lg px-4 py-2 text-sm font-medium flex items-center gap-2 shadow-lg">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               Cargando negocios...
             </div>
@@ -250,7 +228,7 @@ export default function PublicMapPage() {
         {/* Leyenda de colores */}
         {!isLoading && mappedBusinesses.length > 0 && (
           <div className="absolute bottom-10 left-3 flex-col gap-1 bg-background/90 backdrop-blur-sm border border-border rounded-xl p-3 shadow-md z-10 max-w-[180px]">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide mb-1">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-1">
               Categorías
             </p>
             {mappedBusinesses
@@ -267,10 +245,10 @@ export default function PublicMapPage() {
                 .map(({ catId, catName }) => (
                   <div key={catId ?? "default"} className="flex items-center gap-2">
                     <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/50"
+                    className="w-2.5 h-2.5 rounded-lg shrink-0 border border-white/50"
                     style={{ backgroundColor: getPinColor(catId) }}
                     />
-                    <span className="text-[11px] text-foreground truncate">{catName}</span>
+                    <span className="text-xs text-foreground truncate">{catName}</span>
                   </div>
                 ))
                 }

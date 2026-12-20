@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Store, Plus, PackageOpen, Eye, MapPin, Tag, ArrowLeft,
-  Zap, ChevronRight, Route, Clock, Users, Package,
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, Eye, MapPin, PackageOpen, Plus, Route, Tag, Zap } from "lucide-react";
 import {
   getOwnerBusinessesById,
   getProductsByBusinessId,
@@ -13,6 +10,8 @@ import {
 } from "@/lib/api";
 import { getImageUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { RouteArchive } from "@/components/travels/route-archive";
+import { RouteManageCard } from "@/components/travels/route-manage-card";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import Image from "next/image";
 import PauseBusinessButton from "@/components/dashboard/pause-business-button";
@@ -22,26 +21,16 @@ import ActiveBusinessButton from "@/components/dashboard/active-business-button"
 const TRANSPORT_CATEGORY_ID = "a1000000-0000-0000-0000-000000000013";
 
 // ── Helper: badge de estado de ruta ──────────────────────────────────────────
-function RouteStatusBadge({ status }: { status: TravelRoute["status"] }) {
-  const styles: Record<TravelRoute["status"], string> = {
-    active:    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-    full:      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
-    completed: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    cancelled: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  };
-  const labels: Record<TravelRoute["status"], string> = {
-    active: "Activa", full: "Llena", completed: "Completada", cancelled: "Cancelada",
-  };
-  return (
-    <span className={"text-xs font-bold px-2 py-0.5 rounded-full " + styles[status]}>
-      {labels[status]}
-    </span>
-  );
-}
+/** Mismo tope que aplica el backend al crear. Si cambia alla, cambia aqui. */
+const MAX_RUTAS_ACTIVAS = 20;
 
-// ── Sección de rutas logísticas ───────────────────────────────────────────────
-function RoutesSection({ businessId, routes }: { businessId: string; routes: TravelRoute[] }) {
+function RoutesSection({
+  businessId, routes, archived,
+}: {
+  businessId: string; routes: TravelRoute[]; archived: TravelRoute[];
+}) {
   const activeRoutes = routes.filter(r => r.status === "active");
+  const enElTope = activeRoutes.length >= MAX_RUTAS_ACTIVAS;
 
   return (
     <div className="flex flex-col gap-4">
@@ -54,11 +43,17 @@ function RoutesSection({ businessId, routes }: { businessId: string; routes: Tra
             Gestiona tus viajes compartidos y servicio de paquetería.
           </p>
         </div>
-        <Button asChild size="sm" className="gap-2 font-bold shadow-sm">
-          <Link href={`/dashboard/businesses/${businessId}/routes/new`}>
-            <MapPin className="w-4 h-4" /> Trazar Nueva Ruta
-          </Link>
-        </Button>
+        {enElTope ? (
+          <Button size="sm" disabled className="gap-2 font-bold">
+            <MapPin className="w-4 h-4" aria-hidden="true" /> Trazar Nueva Ruta
+          </Button>
+        ) : (
+          <Button asChild size="sm" className="gap-2 font-bold shadow-sm">
+            <Link href={`/dashboard/businesses/${businessId}/routes/new`}>
+              <MapPin className="w-4 h-4" aria-hidden="true" /> Trazar Nueva Ruta
+            </Link>
+          </Button>
+        )}
       </div>
 
       {routes.length === 0 ? (
@@ -67,7 +62,8 @@ function RoutesSection({ businessId, routes }: { businessId: string; routes: Tra
           <p className="text-muted-foreground font-medium">No tienes rutas registradas.</p>
           <Button asChild size="sm" variant="outline">
             <Link href={`/dashboard/businesses/${businessId}/routes/new`}>
-              📍 Trazar mi primera ruta
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              Trazar mi primera ruta
             </Link>
           </Button>
         </div>
@@ -75,54 +71,36 @@ function RoutesSection({ businessId, routes }: { businessId: string; routes: Tra
         <div className="flex flex-col gap-3">
           {/* Contador de rutas activas */}
           <p className="text-sm text-muted-foreground">
-            {activeRoutes.length} ruta{activeRoutes.length !== 1 ? "s" : ""} activa
-            {activeRoutes.length !== 1 ? "s" : ""} de {routes.length} total
+            {activeRoutes.length} de {MAX_RUTAS_ACTIVAS} rutas activas
+            {routes.length !== activeRoutes.length && ` · ${routes.length} en total`}
           </p>
 
-          {routes.map(route => (
-            <div
-              key={route.id}
-              className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm hover:border-primary/40 transition-colors"
-            >
-              {/* Indicador de color + ruta */}
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <div
-                  className="w-3 h-3 rounded-full mt-1.5 shrink-0 border border-border/50"
-                  style={{ backgroundColor: route.route_color }}
-                />
-                <div className="flex flex-col gap-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm truncate">
-                      {route.origin_name} → {route.dest_name}
-                    </span>
-                    <RouteStatusBadge status={route.status} />
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {new Date(route.departure_time).toLocaleString("es-MX", {
-                        dateStyle: "short", timeStyle: "short",
-                      })}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      {route.available_seats} asiento{route.available_seats !== 1 ? "s" : ""}
-                    </span>
-                    {route.accepts_packages && (
-                      <span className="flex items-center gap-1 text-primary font-medium">
-                        <Package className="w-3 h-3" /> Acepta paquetes
-                      </span>
-                    )}
-                    {route.estimated_duration && (
-                      <span>~{route.estimated_duration} min</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+          {/* El aviso aparece antes de llegar al tope, no al chocar con el */}
+          {enElTope ? (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive">
+              Llegaste al límite de {MAX_RUTAS_ACTIVAS} rutas activas. Archiva
+              o cancela alguna para poder publicar otra.
+            </p>
+          ) : activeRoutes.length >= MAX_RUTAS_ACTIVAS - 3 ? (
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              Te quedan {MAX_RUTAS_ACTIVAS - activeRoutes.length} rutas activas
+              disponibles.
+            </p>
+          ) : null}
+
+          <ul className="flex flex-col gap-3">
+            {routes.map(route => (
+              <RouteManageCard key={route.id} businessId={businessId} route={route} />
+            ))}
+          </ul>
         </div>
       )}
+
+      <RouteArchive
+        businessId={businessId}
+        routes={archived}
+        enElTope={enElTope}
+      />
     </div>
   );
 }
@@ -141,9 +119,10 @@ export default async function DashboardBusinessPage({
   const isTransport = business.category_id === TRANSPORT_CATEGORY_ID;
 
   // Fetch condicional según categoría
-  const [productsBasic, travelRoutes] = await Promise.all([
+  const [productsBasic, travelRoutes, archivedRoutes] = await Promise.all([
     isTransport ? Promise.resolve({ data: [], total: 0, limit: 3, offset: 0 }) : getProductsByBusinessId(id, { limit: 3 }),
     isTransport ? getBusinessTravelRoutes(id) : Promise.resolve([]),
+    isTransport ? getBusinessTravelRoutes(id, { archived: true }) : Promise.resolve([]),
   ]);
 
   // N+1 solo para los 3 productos destacados (no transporte)
@@ -157,7 +136,7 @@ export default async function DashboardBusinessPage({
     <div className="flex flex-col gap-8 animate-fade-in">
       {/* Navigation Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild className="rounded-full">
+        <Button variant="ghost" size="icon" asChild className="rounded-lg">
           <Link href="/dashboard">
             <ArrowLeft className="w-5 h-5 text-muted-foreground hover:text-foreground" />
           </Link>
@@ -200,7 +179,11 @@ export default async function DashboardBusinessPage({
 
       {/* ── Contenido principal: productos o rutas según categoría ── */}
       {isTransport ? (
-        <RoutesSection businessId={id} routes={travelRoutes} />
+        <RoutesSection
+          businessId={id}
+          routes={travelRoutes}
+          archived={archivedRoutes}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex justify-between border-b border-border pb-4">
@@ -270,7 +253,7 @@ export default async function DashboardBusinessPage({
                         />
                         {!prod.is_available && (
                           <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
-                            <span className="bg-red-500 text-white text-[9px] font-bold px-1 rounded-sm">Agotado</span>
+                            <span className="bg-red-500 text-white text-xs font-bold px-1 rounded-sm">Agotado</span>
                           </div>
                         )}
                       </div>

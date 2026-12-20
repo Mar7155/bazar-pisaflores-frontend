@@ -17,8 +17,14 @@ export function BusinessDashboardCard({ business }: BusinessDashboardCardProps) 
         <div className="bg-primary/20 p-3 rounded-xl text-primary font-bold">
           <Store className="w-6 h-6" />
         </div>
-        <span className={`text-xs font-bold px-2 py-1 rounded ${business.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-          {business.is_active ? 'Publicado' : 'Pausado'}
+        <span
+          className={`rounded px-2 py-1 text-xs font-bold ${
+            business.is_active
+              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+              : "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300"
+          }`}
+        >
+          {business.is_active ? "Publicado" : "Pausado"}
         </span>
       </div>
 
@@ -44,7 +50,7 @@ export function BusinessDashboardCard({ business }: BusinessDashboardCardProps) 
 
       <div className="flex flex-col gap-2 mt-2">
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="flex-1 font-bold h-10 rounded-xl" asChild>
+          <Button variant="outline" size="sm" className="flex-1 font-bold min-h-12 rounded-xl" asChild>
             <Link href={`/dashboard/businesses/${business.id}`}>
               <Edit className="w-4 h-4 mr-2" /> Administrar
             </Link>
@@ -60,7 +66,7 @@ export function BusinessDashboardCard({ business }: BusinessDashboardCardProps) 
         <Button
           variant="outline"
           size="sm"
-          className="w-full h-9 rounded-xl font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary gap-1.5"
+          className="w-full min-h-10 rounded-xl font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary gap-1.5"
           asChild
         >
           <Link href={`/dashboard/businesses/${business.id}/map`}>

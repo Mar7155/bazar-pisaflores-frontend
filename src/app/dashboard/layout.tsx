@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Store, UserCircle, LogOut, Settings, PackageOpen } from "lucide-react";
+import { Store } from "lucide-react";
+import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 
 export default function DashboardLayout({
   children,
@@ -7,42 +8,26 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col md:flex-row bg-muted/20">
-      {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-background border-r border-border shrink-0 flex flex-col justify-between hidden md:flex">
-        <div className="flex flex-col gap-6 p-6">
-          <Link href="/" className="flex items-center gap-2 font-bold text-xl hover:scale-105 transition-transform">
-            <Store className="w-6 h-6 text-primary" />
+    <div className="flex min-h-full flex-col bg-muted/20 md:flex-row">
+      {/* Sidebar — solo escritorio. En móvil la navegación vive en el navbar
+          global y en los enlaces de cada tarjeta de negocio. */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-sidebar md:flex">
+        <div className="p-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-xl font-bold transition-transform hover:scale-105"
+          >
+            <Store className="h-6 w-6 text-primary" aria-hidden="true" />
             Bazar<span className="text-muted-foreground">Pisaflores</span>
           </Link>
-
-          <nav className="flex flex-col gap-2">
-            <Link href="/dashboard" className="px-4 py-3 rounded-lg hover:bg-muted text-sm font-semibold flex items-center gap-3 transition-colors">
-              <Store className="w-5 h-5" /> Mi Negocio
-            </Link>
-            <Link href="/dashboard/products/new" className="px-4 py-3 rounded-lg hover:bg-muted text-sm font-semibold flex items-center gap-3 transition-colors">
-              <PackageOpen className="w-5 h-5" /> Agregar Producto
-            </Link>
-            <Link href="#" className="px-4 py-3 rounded-lg hover:bg-muted text-sm font-semibold flex items-center gap-3 transition-colors">
-              <Settings className="w-5 h-5" /> Configuración
-            </Link>
-          </nav>
         </div>
 
-        <div className="p-6 border-t border-border flex items-center gap-3 text-sm text-foreground hover:bg-muted cursor-pointer transition-colors">
-          <UserCircle className="w-8 h-8 text-primary" />
-          <div className="flex flex-col">
-            <span className="font-bold cursor-pointer">Dueño</span>
-            <span className="text-xs text-muted-foreground">Salir <LogOut className="w-3 h-3 inline ml-1" /></span>
-          </div>
-        </div>
+        <SidebarNav />
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 w-full relative">
-        {/* Mobile Header Sub-nav */}
-
-        <div className="p-6 md:p-10 container max-w-5xl mx-auto h-full overflow-y-auto animate-fade-in relative z-10">
+      {/* Área principal */}
+      <main className="relative w-full flex-1">
+        <div className="container relative z-10 mx-auto max-w-5xl animate-fade-in p-6 md:p-10">
           {children}
         </div>
       </main>

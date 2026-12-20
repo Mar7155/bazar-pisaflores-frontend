@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Clock, Store, ArrowRight, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { getCategories, getFlashOffers } from "@/lib/api";
 import { PaginationBar } from "@/components/pagination-bar";
 import { CategoryFilter } from "@/components/search-filters";
+import { formatExpiry } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -75,35 +76,54 @@ export default async function FlashOffersPage({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
           {activeOffersList.map((offer) => (
-            <Card key={offer.id} className="overflow-hidden hover:-translate-y-1 transition-transform duration-300 shadow-sm hover:shadow-md border-accent/20 flex flex-col">
-              <div className="flex flex-col items-center justify-center relative">
-                {offer.discount_pct && (
-                  <div className="absolute top-3 right-3 bg-red-500 text-white font-black px-3 py-1.5 rounded-full shadow-lg text-sm flex items-center gap-1">
-                    <Flame className="w-4 h-4" /> -{offer.discount_pct}%
-                  </div>
-                )}
-              </div>
-              <CardContent className="p-4 md:p-5 flex flex-col gap-2 flex-1">
-                <h3 className="font-bold text-lg leading-tight line-clamp-2 min-h-[3.5rem]">
+            // El badge de descuento ahora se ancla a la propia tarjeta: antes
+            // colgaba de un contenedor vacío de altura cero.
+            <Card
+              key={offer.id}
+              className="relative flex flex-col overflow-hidden border-accent/20 p-0 shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+            >
+              {offer.discount_pct ? (
+                <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-lg bg-destructive px-3 py-1.5 text-sm font-black text-destructive-foreground shadow-lg">
+                  <Flame className="h-4 w-4" aria-hidden="true" /> -{offer.discount_pct}%
+                </div>
+              ) : null}
+
+              <div className="flex flex-1 flex-col gap-2 p-4 md:p-5">
+                <span className="flex w-fit items-center gap-1 rounded-lg bg-accent/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-accent">
+                  <Flame className="h-3 w-3" aria-hidden="true" /> Tiempo limitado
+                </span>
+
+                <h3 className="line-clamp-2 pr-16 text-lg font-bold leading-tight">
                   {offer.title}
                 </h3>
-                {offer.business && (
-                  <Link href={`/businesses/${offer.business_id}`} className="text-sm text-muted-foreground hover:text-primary font-medium hover:underline flex items-center gap-1 w-fit">
-                    <Store className="w-4 h-4" /> {offer.business.name}
-                  </Link>
+
+                {offer.description && (
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
+                    {offer.description}
+                  </p>
                 )}
-                <div className="mt-auto pt-4 border-t border-border flex items-end justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-md bg-accent/10 text-accent">
-                    <Clock className="w-4 h-4" />
-                    Expira: {new Date(offer.expires_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })} hrs
-                  </div>
+
+                {offer.business && (
+                  <p className="flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground">
+                    <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {offer.business.name}
+                  </p>
+                )}
+
+                <div className="mt-auto flex items-center gap-1.5 border-t border-border pt-4 text-xs font-bold text-muted-foreground">
+                  <Clock className="h-4 w-4 text-accent" aria-hidden="true" />
+                  Expira: {formatExpiry(offer.expires_at)}
                 </div>
-                <Button asChild className="w-full mt-4 gap-2 bg-accent hover:bg-accent/90 text-accent-foreground font-bold">
-                  <Link href={`/businesses/${offer.business_id}`}>
-                    Ver en tienda <ArrowRight className="w-4 h-4" />
+
+                <Button
+                  asChild
+                  className="mt-3 w-full gap-2 bg-accent font-bold text-accent-foreground hover:bg-accent/90"
+                >
+                  <Link href={`/businesses/${offer.business_id}`} className="after:absolute after:inset-0">
+                    Ver en tienda <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
-              </CardContent>
+              </div>
             </Card>
           ))}
         </div>

@@ -7,13 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { toast } from "sonner";
 import { Image as ImageType } from "@/types";
 import { getImageUrl } from "@/lib/utils";
+import type { ImageEntityType } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { setCoverImageAction } from "@/actions/mutations";
 import { DeleteImageButton } from "./delete-image-button";
 import { ImageUploader } from "./image-uploader";
 
 interface MediaManagerProps {
-  entityType: 'business' | 'product';
+  entityType: ImageEntityType;
   entityId: string;
   businessId: string;
   currentImages: ImageType[];
@@ -67,7 +68,7 @@ export function MediaManager({
           </div>
         </div>
         <div className="flex items-center gap-2 mt-2">
-          <Badge variant="outline" className=" bg-background font-black px-4 py-1.5 rounded-full border-primary/20 text-primary">
+          <Badge variant="outline" className=" bg-background font-black px-4 py-1.5 rounded-lg border-primary/20 text-primary">
             {currentImages.length}/{maxImages} Fotos
           </Badge>
         </div>
@@ -82,7 +83,7 @@ export function MediaManager({
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
               {currentImages.map((img) => (
-                <div key={img.id} className={`group relative aspect-square rounded-3xl overflow-hidden border-2 transition-all duration-500 ${img.is_cover ? 'border-yellow-500 shadow-xl shadow-yellow-500/10 scale-95' : 'border-border/60 hover:border-primary/40'}`}>
+                <div key={img.id} className={`group relative aspect-[3/4] rounded-3xl overflow-hidden border-2 transition-all duration-500 ${img.is_cover ? 'border-yellow-500 shadow-xl shadow-yellow-500/10 scale-95' : 'border-border/60 hover:border-primary/40'}`}>
                   <img
                     src={getImageUrl(img.s3_key, 'md')}
                     alt="Gallery"
@@ -106,7 +107,7 @@ export function MediaManager({
                         <Button
                           size="sm"
                           variant="secondary"
-                          className="w-full h-8 text-[9px] font-black uppercase tracking-widest rounded-lg gap-2  shadow-md border border-border/50 text-foreground"
+                          className="w-full min-h-10 text-xs font-black uppercase tracking-widest rounded-lg gap-2  shadow-md border border-border/50 text-foreground"
                           onClick={() => handleSetCover(img.id)}
                         >
                           Portada
@@ -116,7 +117,7 @@ export function MediaManager({
                   </div>
 
                   {img.is_cover && (
-                    <div className="absolute top-2 left-2 bg-yellow-500 text-white text-[9px] font-black px-2 py-1 rounded-lg flex items-center gap-1.5 shadow-lg border border-yellow-400">
+                    <div className="absolute top-2 left-2 bg-yellow-500 text-white text-xs font-black px-2 py-1 rounded-lg flex items-center gap-1.5 shadow-lg border border-yellow-400">
                       <Star className="w-3 h-3 fill-current" /> PORTADA
                     </div>
                   )}

@@ -6,7 +6,7 @@ import {
   ChevronRight,
   DollarSign,
 } from "lucide-react";
-import { getBusinessById, getProductsByBusinessId } from "@/lib/api";
+import { getOwnerBusinessesById, getProductsByBusinessId } from "@/lib/api";
 import { getImageUrl } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +39,7 @@ export default async function BusinessProductsPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   const [business, productsResponse] = await Promise.all([
-    getBusinessById(businessId),
+    getOwnerBusinessesById(businessId),
     getProductsByBusinessId(businessId, { limit: ITEMS_PER_PAGE, offset }),
   ]);
 
@@ -120,7 +120,7 @@ export default async function BusinessProductsPage({
                       />
                       {!prod.is_available && (
                         <div className="absolute inset-0 bg-red-500/10 backdrop-blur-[1px] flex items-center justify-center">
-                          <Badge variant="destructive" className="text-[10px] h-5">
+                          <Badge variant="destructive" className="text-xs h-5">
                             AGOTADO
                           </Badge>
                         </div>
@@ -133,7 +133,7 @@ export default async function BusinessProductsPage({
                         {prod.is_available && (
                           <Badge
                             variant="outline"
-                            className="text-green-600 border-green-200 bg-green-50/50 text-[10px]"
+                            className="text-green-600 border-green-200 bg-green-50/50 text-xs"
                           >
                             Disponible
                           </Badge>

@@ -1,68 +1,95 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Clock, ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Business } from "@/types";
-import { getBusinessImageUrl } from "@/lib/utils";
+import {
+  getBusinessImageUrl,
+  isOpenNow,
+  getTodaySchedule,
+  formatTime,
+} from "@/lib/utils";
 
 interface BusinessCardProps {
   business: Business;
 }
 
 export function BusinessCard({ business }: BusinessCardProps) {
-  const today = new Date().getDay();
-  const todaySchedule = business.schedules?.find(s => s.day_of_week === today);
-  const isOpen = todaySchedule && !todaySchedule.is_closed;
+  const isOpen        = isOpenNow(business.schedules);
+  const todaySchedule = getTodaySchedule(business.schedules);
+  const hasSchedule   = !!todaySchedule;
 
   return (
-    <Card className="overflow-hidden hover:border-primary/50 transition-colors group text-card-foreground flex flex-col h-full shadow-sm">
-      <div className="h-40 md:h-48 bg-muted relative">
+    <Card className="group relative flex h-full flex-col overflow-hidden p-0 shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+      <div className="relative aspect-[3/4] bg-muted">
         {business.coverImage ? (
-          <Image
-            src={getBusinessImageUrl(business.coverImage, 'md')}
-            alt={business.name}
-            fill
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
+          <>
+            <Image
+              src={getBusinessImageUrl(business.coverImage, "md")}
+              alt=""
+              fill
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            />
+            {/* Degradado solo cuando hay foto debajo que oscurecer */}
+            <div className="absolute inset-0 scrim-bottom" aria-hidden="true" />
+          </>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-zinc-200 dark:bg-zinc-800">
-            <span className="text-muted-foreground/30 font-black text-4xl tracking-tighter">Bazar</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-secondary">
+            <span className="text-2xl font-black tracking-tighter text-secondary-foreground/25">
+              Bazar
+            </span>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        <div className="absolute bottom-3 left-4 flex gap-2">
+
+        <div className="absolute bottom-2 left-2 right-2 flex flex-wrap items-center gap-1.5">
           {business.category && (
-            <span className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded shadow-sm">
+            <span className="rounded-lg bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow-sm">
               {business.category.name}
             </span>
           )}
-          <span className={`text-white text-xs font-bold px-2 py-1 rounded flex items-center gap-1 shadow-sm ${isOpen ? "bg-green-700" : "bg-red-500"}`}>
-            <Clock className="w-3 h-3" /> {isOpen ? "Abierto" : "Cerrado"}
-          </span>
+          {hasSchedule && (
+            <span
+              className={`flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-bold text-white shadow-sm ${
+                isOpen ? "bg-emerald-600" : "bg-rose-600"
+              }`}
+            >
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              {isOpen ? "Abierto" : "Cerrado"}
+            </span>
+          )}
         </div>
       </div>
 
-      <CardContent className="p-4 md:p-5 flex flex-col h-[180px]">
-        <Link href={`/businesses/${business.id}`} className="hover:underline">
-          <h3 className="font-bold text-xl mb-1 text-foreground group-hover:text-primary transition-colors line-clamp-1 leading-tight pt-1">
-            {business.name}
-          </h3>
-        </Link>
-        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3" title={business.address || "Sin dirección"}>
-          <MapPin className="w-4 h-4 shrink-0" />
-          <span className="truncate">{business.address || "Pisaflores, Hgo."}</span>
-        </div>
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <h3 className="text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+          {/* El enlace cubre toda la tarjeta: un solo destino, un solo tab stop */}
+          <Link href={`/businesses/${business.id}`} className="after:absolute after:inset-0">
+            <span className="line-clamp-2">{business.name}</span>
+          </Link>
+        </h3>
 
-        <div className="mt-auto flex items-center justify-between pt-3 border-t border-border">
-          <Button variant="ghost" size="sm" className="text-primary font-bold hover:text-primary hover:bg-primary/10" asChild>
-            <Link href={`/businesses/${business.id}`}>Ver perfil <ArrowRight className="w-4 h-4 ml-1" /></Link>
-          </Button>
-        </div>
-      </CardContent>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="line-clamp-1">
+            {business.address || "Pisaflores, Hgo."}
+          </span>
+        </p>
+
+        {isOpen && todaySchedule?.closes_at && (
+          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            Cierra a las {formatTime(todaySchedule.closes_at)}
+          </p>
+        )}
+
+        <span className="mt-auto flex items-center gap-1 pt-2 text-xs font-bold text-primary">
+          Ver perfil
+          <ArrowRight
+            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </span>
+      </div>
     </Card>
   );
 }

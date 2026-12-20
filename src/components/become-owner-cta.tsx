@@ -18,7 +18,7 @@ export function BecomeOwnerCTA() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-4 animate-fade-in relative">
       {/* Decorative background circle */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[600px] md:h-[600px] bg-primary/5 rounded-full blur-3xl -z-10"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] md:w-[600px] md:h-[600px] bg-primary/5 rounded-lg blur-3xl -z-10"></div>
 
       <div className="bg-primary/20 text-primary p-4 rounded-3xl mb-8">
         <Store className="w-16 h-16 md:w-20 md:h-20" />
@@ -50,7 +50,7 @@ export function BecomeOwnerCTA() {
         </div>
       </div>
 
-      <Button onClick={handleUpgrade} disabled={isSubmitting} size="lg" className="h-16 px-10 rounded-full text-lg shadow-xl hover:scale-105 transition-transform">
+      <Button onClick={handleUpgrade} disabled={isSubmitting} size="lg" className="h-16 px-10 rounded-lg text-lg shadow-xl hover:scale-105 transition-transform">
         {isSubmitting ? (
           <><Loader2 className="w-6 h-6 mr-3 animate-spin" /> Configurando tu cuenta...</>
         ) : (

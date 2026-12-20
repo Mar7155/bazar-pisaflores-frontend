@@ -13,6 +13,7 @@ import { createProductAction } from "@/actions/mutations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import BackButton from "@/components/dashboard/back-button";
@@ -65,25 +66,42 @@ function NewProductForm() {
              <CardDescription>Informa a tus clientes exactamente qué ofreces.</CardDescription>
            </CardHeader>
            <CardContent className="space-y-4">
-             <div className="space-y-2">
-                <Label htmlFor="name">Nombre <span className="text-red-500">*</span></Label>
-                <Input 
-                  id="name" 
-                  placeholder="Ej. Pizza Hawaiana Grande" 
-                  {...register("name")}
-                  className={errors.name ? "border-red-500" : ""}
-                />
-                {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
-             </div>
+             <FormField
+               id="name"
+               label="Nombre del producto"
+               required
+               description="Incluye tamaño o presentación si cambia el precio. Es el texto por el que te encuentran al buscar."
+               error={errors.name?.message}
+             >
+               {({ id, describedBy, invalid }) => (
+                 <Input
+                   id={id}
+                   aria-describedby={describedBy}
+                   aria-invalid={invalid}
+                   placeholder="Pizza hawaiana grande"
+                   {...register("name")}
+                   className={invalid ? "border-destructive" : ""}
+                 />
+               )}
+             </FormField>
 
-             <div className="space-y-2">
-                <Label htmlFor="description">Descripción (Opcional)</Label>
-                <Textarea 
-                  id="description" 
-                  placeholder="Elaborada con piña natural, jamón y mucho queso..." 
-                  {...register("description")}
-                />
-             </div>
+             <FormField
+               id="description"
+               label="Descripción"
+               description="Ingredientes, materiales o lo que incluye. Opcional, pero ayuda a decidir sin tener que preguntar."
+               error={errors.description?.message}
+             >
+               {({ id, describedBy, invalid }) => (
+                 <Textarea
+                   id={id}
+                   rows={3}
+                   aria-describedby={describedBy}
+                   aria-invalid={invalid}
+                   placeholder="Piña natural, jamón y queso. Para 3 o 4 personas."
+                   {...register("description")}
+                 />
+               )}
+             </FormField>
            </CardContent>
         </Card>
 
@@ -93,22 +111,31 @@ function NewProductForm() {
              <CardDescription>Configura el costo y la disponibilidad.</CardDescription>
            </CardHeader>
            <CardContent className="space-y-4">
-             <div className="space-y-2">
-                <Label htmlFor="price">Precio (MXN) <span className="text-red-500">*</span></Label>
-                <div className="relative">
-                  <DollarSign className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                  <Input 
-                    id="price" 
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00" 
-                    {...register("price")}
-                    className={`pl-9 ${errors.price ? "border-red-500" : ""}`}
-                  />
-                </div>
-                {errors.price && <p className="text-sm text-red-500">{errors.price.message}</p>}
-             </div>
+             <FormField
+               id="price"
+               label="Precio en pesos"
+               required
+               description="Solo el número, sin el signo de pesos. Usa punto para los centavos: 155.50"
+               error={errors.price?.message}
+             >
+               {({ id, describedBy, invalid }) => (
+                 <div className="relative">
+                   <DollarSign className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                   <Input
+                     id={id}
+                     type="number"
+                     inputMode="decimal"
+                     step="0.01"
+                     min="0"
+                     aria-describedby={describedBy}
+                     aria-invalid={invalid}
+                     placeholder="0.00"
+                     {...register("price")}
+                     className={"pl-9 " + (invalid ? "border-destructive" : "")}
+                   />
+                 </div>
+               )}
+             </FormField>
 
              <div className="flex items-center gap-2 pt-4 border-t border-border mt-2">
                <input 

@@ -1,135 +1,321 @@
 import Link from "next/link";
-import { ArrowRight, Search, Store, Tag, Clock, MapPin, Star } from "lucide-react";
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { getBusinesses, getFlashOffers, getCategories } from "@/lib/api";
-import { getQueryClient } from "@/lib/get-query-client";
-import { FlashOfferCard } from "@/components/dashboard/flash-offer-card";
+import Image from "next/image";
+import {
+  ArrowRight, Search, Store, Package, Flame, Tag,
+} from "lucide-react";
+import {
+  getBusinesses, getFlashOffers, getCategories, getGlobalProducts,
+  type GlobalProduct,
+} from "@/lib/api";
+import type { Category, FlashOffer } from "@/types";
 import { BusinessCard } from "@/components/business-card";
+import { getImageUrl, formatPrice, formatExpiry, getProductLink } from "@/lib/utils";
+
+/** Cuántos elementos muestra cada sección de la portada. */
+const CUANTOS = { negocios: 5, productos: 10, ofertas: 5 } as const;
 
 export default async function Home() {
-  const queryClient = getQueryClient();
-
-  // Prefetch data on the server to hydrate the client-side cache
-  await Promise.all([
-    queryClient.prefetchQuery({ queryKey: ["categories"], queryFn: getCategories }),
-    queryClient.prefetchQuery({ queryKey: ["businesses"], queryFn: () => getBusinesses() }),
-    queryClient.prefetchQuery({ queryKey: ["flash-offers"], queryFn: () => getFlashOffers() }),
+  // Todo en paralelo: la portada no debe esperar cuatro viajes en fila.
+  const [negociosRes, productosRes, ofertasRes, categorias] = await Promise.all([
+    getBusinesses({ limit: CUANTOS.negocios }),
+    getGlobalProducts({ limit: CUANTOS.productos }),
+    getFlashOffers({ limit: CUANTOS.ofertas }),
+    getCategories(),
   ]);
 
-  const [businessesResponse, flashOffersResponse, categories] = await Promise.all([
-    getBusinesses({ limit: 3 }),
-    getFlashOffers({ limit: 3 }),
-    getCategories()
-  ]);
-
-  const businesses = businessesResponse.data;
-  const flashOffers = flashOffersResponse.data;
+  const negocios  = negociosRes.data;
+  const productos = productosRes.data;
+  const ofertas   = ofertasRes.data;
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <div className="flex flex-col w-full pb-16">
-        {/* Hero Section */}
-        <section className="relative w-full py-16 md:py-32 flex flex-col items-center justify-center text-center px-4 bg-gradient-to-b from-primary/10 to-background overflow-hidden">
-          <div className="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,white,rgba(255,255,255,0.6))] dark:[mask-image:linear-gradient(0deg,rgba(255,255,255,0.1),rgba(255,255,255,0.5))]" style={{ backgroundSize: "30px 30px", backgroundImage: "linear-gradient(to right, var(--color-border) 1px, transparent 1px), linear-gradient(to bottom, var(--color-border) 1px, transparent 1px)", opacity: 0.2 }} />
+    <div className="flex w-full flex-col">
+      <Inicio />
+      <Negocios items={negocios} total={negociosRes.total} />
+      <Categorias items={categorias} />
+      <Productos items={productos} total={productosRes.total} />
+      <Ofertas items={ofertas} />
+    </div>
+  );
+}
 
-          <div className="relative z-10 w-full max-w-3xl flex flex-col gap-4 md:gap-6 items-center animate-slide-up opacity-0">
-            <h1 className="text-4xl md:text-6xl font-black text-foreground tracking-tight leading-tight">
-              Todo <span className="text-primary drop-shadow-sm">Pisaflores</span> al alcance de un clic.
-            </h1>
-            <p className="text-base md:text-xl text-muted-foreground font-medium max-w-xl mx-auto px-2">
-              Descubre los mejores comercios locales, horarios actualizados y exclusivas ofertas en tu zona.
-            </p>
-
-            <form action="/search" className="w-full max-w-xl mt-6 relative group px-2">
-              <input
-                type="text"
-                name="q"
-                placeholder="¿Qué estás buscando hoy?"
-                className="w-full pl-5 md:pl-6 pr-14 py-4 md:py-5 rounded-full bg-card border border-border shadow-md focus:border-primary focus:ring-4 focus:ring-primary/20 outline-none transition-all text-base md:text-lg font-medium"
-              />
-              <button type="submit" className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 md:p-3 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-transform active:scale-95 shadow-md">
-                <Search className="w-5 h-5" />
-              </button>
-            </form>
-          </div>
-        </section>
-
-        {/* Top Businesses Section */}
-        <section className="py-10 md:py-16 px-4 max-w-7xl mx-auto w-full">
-          <div className="flex flex-row items-center justify-between mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
-              <Star className="w-6 h-6 md:w-7 md:h-7 text-yellow-500 fill-yellow-500" />
-              Negocios Populares
-            </h2>
-            <Button variant="ghost" asChild className="hidden sm:flex text-primary">
-              <Link href="/businesses">
-                Ver todos <ArrowRight className="ml-1 w-4 h-4" />
-              </Link>
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-            {businesses.map((biz) => (
-              <BusinessCard key={biz.id} business={biz} />
-            ))}
-          </div>
-
-          <div className="mt-6 sm:hidden flex justify-center w-full">
-            <Button variant="outline" className="w-full text-primary border-primary/20" asChild>
-              <Link href="/businesses">Ver todos los negocios <ArrowRight className="w-4 h-4 ml-2" /></Link>
-            </Button>
-          </div>
-        </section>
-
-        {/* Quick Categories */}
-        <section className="py-10 bg-muted/30 border-y border-border/50">
-          <div className="px-4 max-w-7xl mx-auto w-full">
-            <h2 className="text-xl md:text-2xl font-bold mb-6 flex items-center gap-2">
-              <Store className="w-6 h-6 text-primary" /> Explorar por Categoría
-            </h2>
-
-            {/* Scrollable container on mobile */}
-            <div className="flex overflow-x-auto pb-4 gap-4 snap-x snap-mandatory no-scrollbar md:grid md:grid-cols-4 md:gap-6">
-              {categories.slice(0, 4).map((cat) => (
-                <Link key={cat.id} href={`/search?category=${encodeURIComponent(cat.name)}`} className="snap-center shrink-0 w-40 md:w-auto relative overflow-hidden rounded-xl bg-card border border-border p-6 hover:shadow-md hover:border-primary/50 transition-all duration-300 flex flex-col items-center justify-center gap-3 text-center text-card-foreground">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Store className="w-6 h-6 text-primary" />
-                  </div>
-                  <span className="font-bold text-sm text-foreground">{cat.name}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Flash Offers */}
-        <section className="py-12 md:py-16 px-4 max-w-7xl mx-auto w-full mb-8">
-          <div className="flex flex-row items-center justify-between mb-8">
-            <h2 className="text-2xl md:text-3xl font-bold flex items-center gap-2 text-accent">
-              <Tag className="w-6 h-6 md:w-7 md:h-7" /> Ofertas Relámpago
-            </h2>
-            <Button variant="ghost" asChild className="hidden sm:flex text-accent hover:text-accent">
-              <Link href="/flash-offers">
-                Ver más <ArrowRight className="ml-1 w-4 h-4" />
-              </Link>
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-            {flashOffers.slice(0, 3).map((offer) => (
-              <FlashOfferCard key={offer.id} offer={offer} />
-            ))}
-          </div>
-
-          <div className="mt-6 sm:hidden flex justify-center w-full">
-            <Button variant="outline" className="w-full text-accent border-accent/20" asChild>
-              <Link href="/flash-offers">Ver más ofertas <ArrowRight className="w-4 h-4 ml-2" /></Link>
-            </Button>
-          </div>
-        </section>
+/* ─────────────────────────────────────────────────────────────────────────
+   Encabezado de sección. Un solo patrón para las cuatro: título a la
+   izquierda, enlace de "ver todo" a la derecha, siempre en el mismo sitio.
+   ───────────────────────────────────────────────────────────────────────── */
+function Encabezado({
+  icono: Icono, titulo, bajada, href, verTodo,
+}: {
+  icono: typeof Store;
+  titulo: string;
+  bajada: string;
+  href?: string;
+  verTodo?: string;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
+          <Icono className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
+          {titulo}
+        </h2>
+        <p className="mt-1 text-base text-muted-foreground">{bajada}</p>
       </div>
-    </HydrationBoundary>
+      {href && verTodo && (
+        <Link
+          href={href}
+          className="flex min-h-12 items-center gap-1.5 rounded-md px-3 text-base font-bold text-primary hover:underline"
+        >
+          {verTodo}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function Vacio({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-base text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+/* ── 1. Inicio ──────────────────────────────────────────────────────────── */
+function Inicio() {
+  return (
+    <section className="w-full bg-gradient-to-b from-primary/10 to-background px-4 py-14 md:py-20">
+      <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 text-center">
+        <h1 className="font-display text-4xl font-bold leading-tight tracking-tight md:text-5xl">
+          Todo Pisaflores,
+          <br />
+          <span className="text-primary">en un solo lugar</span>
+        </h1>
+        <p className="max-w-lg text-lg text-muted-foreground">
+          Encuentra negocios, productos y viajes del pueblo. Sin apps, sin registro.
+        </p>
+
+        {/* La búsqueda es la acción principal de la portada, así que va aquí
+            y no escondida en la barra superior. */}
+        <form action="/search" className="relative w-full max-w-lg">
+          <label htmlFor="busqueda-inicio" className="sr-only">
+            Buscar negocios y productos
+          </label>
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            id="busqueda-inicio"
+            name="q"
+            type="search"
+            placeholder="Pizza, tortillería, pintura…"
+            className="min-h-14 w-full rounded-lg border border-input bg-card pl-12 pr-28 text-base shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <button
+            type="submit"
+            className="absolute right-2 top-1/2 flex min-h-11 -translate-y-1/2 items-center rounded-md bg-primary px-4 text-base font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Buscar
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+/* ── 2. Negocios ────────────────────────────────────────────────────────── */
+function Negocios({ items, total }: { items: Awaited<ReturnType<typeof getBusinesses>>["data"]; total: number }) {
+  return (
+    <section className="mx-auto w-full max-w-6xl px-4 py-10">
+      <Encabezado
+        icono={Store}
+        titulo="Negocios"
+        bajada={total > 0 ? `${total} negocios abiertos al público` : "El directorio del pueblo"}
+        href="/businesses"
+        verTodo="Ver todos"
+      />
+      {items.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          {items.map((b) => (
+            <li key={b.id}>
+              <BusinessCard business={b} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Vacio>Todavía no hay negocios publicados.</Vacio>
+      )}
+    </section>
+  );
+}
+
+/* ── 3. Buscar por categoría ────────────────────────────────────────────── */
+function Categorias({ items }: { items: Category[] }) {
+  // Las que tienen negocios van primero: una categoría vacía es un callejón
+  // sin salida, y no debe competir por la atención con las que sí llevan
+  // a algún sitio. Pero se muestran todas, como pediste.
+  const ordenadas = [...items].sort((a, b) => {
+    const ca = a.business_count ?? 0, cb = b.business_count ?? 0;
+    if ((ca > 0) !== (cb > 0)) return cb - ca;
+    return a.name.localeCompare(b.name, "es");
+  });
+
+  return (
+    <section className="w-full border-y border-border bg-muted/40 px-4 py-10">
+      <div className="mx-auto w-full max-w-6xl">
+        <Encabezado
+          icono={Tag}
+          titulo="Buscar por categoría"
+          bajada={`Las ${items.length} categorías del directorio`}
+        />
+        {ordenadas.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {ordenadas.map((c) => {
+              const n = c.business_count ?? 0;
+              const vacia = n === 0;
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={`/businesses?category=${c.id}`}
+                    className={
+                      "flex min-h-14 items-center justify-between gap-2 rounded-lg border bg-card px-4 transition-colors " +
+                      (vacia
+                        ? "border-border text-muted-foreground hover:bg-muted"
+                        : "border-border hover:border-primary hover:bg-secondary")
+                    }
+                  >
+                    <span className="truncate text-base font-bold">{c.name}</span>
+                    {/* El conteo evita que alguien entre a una categoría vacía */}
+                    <span
+                      className={
+                        "shrink-0 rounded-md px-2 py-0.5 text-xs font-bold " +
+                        (vacia ? "bg-muted text-muted-foreground" : "bg-secondary text-secondary-foreground")
+                      }
+                    >
+                      {n}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <Vacio>Aún no hay categorías.</Vacio>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ── 4. Productos ───────────────────────────────────────────────────────── */
+function Productos({ items, total }: { items: GlobalProduct[]; total: number }) {
+  return (
+    <section className="mx-auto w-full max-w-6xl px-4 py-10">
+      <Encabezado
+        icono={Package}
+        titulo="Productos"
+        bajada={total > 0 ? `${total} productos a la venta en el pueblo` : "Lo que venden los negocios"}
+        href="/products"
+        verTodo="Ver todos"
+      />
+      {items.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          {items.map((p) => (
+            <li key={p.id}>
+              <Link
+                href={getProductLink(p.business_id, p.name)}
+                className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary"
+              >
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
+                  {p.cover_image ? (
+                    <Image
+                      src={getImageUrl(p.cover_image, "md")}
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 50vw, 300px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center">
+                      <Package className="h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
+                    </span>
+                  )}
+                  {!p.is_available && (
+                    <span className="absolute inset-0 flex items-center justify-center bg-background/70">
+                      <span className="rounded-md bg-destructive px-2 py-1 text-xs font-bold text-destructive-foreground">
+                        Agotado
+                      </span>
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col gap-0.5 p-2.5">
+                  <p className="line-clamp-2 text-sm font-bold leading-snug">{p.name}</p>
+                  <p className="font-display text-lg font-bold text-primary">
+                    {formatPrice(p.price)}
+                  </p>
+                  <p className="mt-auto flex items-center gap-1 truncate pt-0.5 text-xs text-muted-foreground">
+                    <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {p.business_name}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Vacio>Todavía no hay productos publicados.</Vacio>
+      )}
+    </section>
+  );
+}
+
+/* ── 5. Ofertas ─────────────────────────────────────────────────────────── */
+function Ofertas({ items }: { items: FlashOffer[] }) {
+  return (
+    <section className="w-full border-t border-border bg-muted/40 px-4 py-10">
+      <div className="mx-auto w-full max-w-6xl">
+        <Encabezado
+          icono={Flame}
+          titulo="Ofertas"
+          bajada="Promociones con fecha de caducidad"
+          href="/flash-offers"
+          verTodo="Ver todas"
+        />
+        {items.length > 0 ? (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/businesses/${o.business_id}`}
+                  className="flex h-full flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-lg font-bold leading-snug">{o.title}</p>
+                    {o.discount_pct ? (
+                      <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-sm font-bold text-accent-foreground">
+                        −{o.discount_pct}%
+                      </span>
+                    ) : null}
+                  </div>
+                  {o.description && (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{o.description}</p>
+                  )}
+                  <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs">
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <Store className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {o.businessName ?? "Negocio"}
+                    </span>
+                    <span className="font-bold text-accent">{formatExpiry(o.expires_at)}</span>
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Vacio>No hay ofertas activas ahora mismo. Vuelve a mirar en unos días.</Vacio>
+        )}
+      </div>
+    </section>
   );
 }

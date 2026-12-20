@@ -254,7 +254,7 @@ export function DateTimePicker({
             disabled={!value} // deshabilitar hasta que haya un día seleccionado
             className={cn(
               // Base — mismos estilos que los <Input> del proyecto
-              "flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs",
+              "flex min-h-12 w-full rounded-md border bg-transparent px-3 py-1 text-base shadow-xs",
               "transition-colors placeholder:text-muted-foreground",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "disabled:cursor-not-allowed disabled:opacity-50",

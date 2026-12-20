@@ -81,7 +81,7 @@ export default function BusinessMap() {
               </div>
               <div className="space-y-2 p-3">
                 <div>
-                  <p className="text-muted-foreground pb-0.5 text-[11px] font-medium tracking-wide uppercase">
+                  <p className="text-muted-foreground pb-0.5 text-xs font-medium tracking-wide uppercase">
                     {place.category}
                   </p>
                   <h3 className="text-foreground leading-tight font-semibold">

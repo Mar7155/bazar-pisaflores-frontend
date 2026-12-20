@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -126,7 +127,7 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
          {/* 1. INFORMACIÓN GENERAL SECTION */}
          <section className="space-y-6">
             <div className="flex items-center gap-2 px-1">
-               <div className="w-1.5 h-6 bg-primary rounded-full" />
+               <div className="w-1.5 h-6 bg-primary rounded-lg" />
                <h2 className="text-xl font-bold tracking-tight">Información General</h2>
             </div>
 
@@ -140,91 +141,132 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
                            </CardTitle>
                            <CardDescription>Actualiza el nombre, descripción y categoría de tu comercio.</CardDescription>
                         </div>
-                        <Button type="submit" disabled={isSubmittingInfo} className="hidden md:flex shadow-md h-10 px-6">
+                        <Button type="submit" disabled={isSubmittingInfo} className="hidden md:flex shadow-md min-h-12 px-6">
                            {isSubmittingInfo ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
                            Guardar Cambios
                         </Button>
                      </div>
                   </CardHeader>
                   <CardContent className="pt-8 space-y-6">
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                           <Label htmlFor="name" className="font-bold">Nombre del Negocio</Label>
-                           <Input
-                              id="name"
-                              {...infoForm.register("name")}
-                              className="bg-background/50 border-border/80 focus:ring-primary/20"
-                           />
-                           {infoForm.formState.errors.name && <p className="text-xs text-red-500 font-medium">{infoForm.formState.errors.name.message}</p>}
-                        </div>
-
-                        <div className="space-y-2">
-                           <Label htmlFor="category_id" className="font-bold">Categoría</Label>
-                           <select
-                              id="category_id"
-                              {...infoForm.register("category_id")}
-                              className="flex h-10 w-full rounded-md border border-border bg-background/50 px-3 py-2 text-sm ring-offset-background outline-none focus:ring-2 focus:ring-primary/20 transition-all font-medium"
-                           >
-                              <option value="" disabled>Selecciona una categoría</option>
-                              {categories.map(cat => (
-                                 <option key={cat.id} value={cat.id}>{cat.name}</option>
-                              ))}
-                           </select>
-                           {infoForm.formState.errors.category_id && <p className="text-xs text-red-500 font-medium">{infoForm.formState.errors.category_id.message}</p>}
-                        </div>
-                     </div>
-
-                     <div className="space-y-2">
-                        <Label htmlFor="description" className="font-bold">Descripción</Label>
-                        <Textarea
-                           id="description"
-                           {...infoForm.register("description")}
-                           rows={3}
-                           className="bg-background/50 border-border/80 focus:ring-primary/20 resize-none"
-                           placeholder="Describe lo que ofreces a tus clientes..."
-                        />
-                     </div>
-
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/40">
-                        <div className="space-y-2">
-                           <Label htmlFor="phone" className="font-bold flex items-center gap-2">
-                              <Phone className="w-4 h-4 text-primary" /> Teléfono / WhatsApp
-                           </Label>
-                           <Input
-                              id="phone"
-                              {...infoForm.register("phone")}
-                              className="bg-background/50 border-border/80"
-                              placeholder="52 123 456 7890"
-                           />
-                           { infoForm.formState.errors.phone ? (
-                              <p className="text-red-500">{infoForm.formState.errors.phone.message}</p>
-                           ) : (
-                              <p className="text-muted-foreground">Ingresa tu numero con el codigo de país (ej. 1 o 52 sin "+")</p>
+                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <FormField
+                           id="name"
+                           label="Nombre del negocio"
+                           description="Como lo conoce la gente del pueblo. Evita abreviaturas."
+                           error={infoForm.formState.errors.name?.message}
+                        >
+                           {({ id, describedBy, invalid }) => (
+                              <Input
+                                 id={id}
+                                 aria-describedby={describedBy}
+                                 aria-invalid={invalid}
+                                 {...infoForm.register("name")}
+                                 className={invalid ? "border-destructive" : ""}
+                              />
                            )}
-                        </div>
+                        </FormField>
 
-                        <div className="space-y-2">
-                           <Label htmlFor="address" className="font-bold flex items-center gap-2">
-                              <MapPin className="w-4 h-4 text-primary" /> Dirección
-                           </Label>
-                           <Input
-                              id="address"
-                              {...infoForm.register("address")}
-                              className="bg-background/50 border-border/80"
-                              placeholder="Ej. Calle S/N, Centro"
-                           />
-                        </div>
+                        <FormField
+                           id="category_id"
+                           label="Categoría"
+                           description="El rubro principal. Es como te filtran los clientes desde el inicio."
+                           error={infoForm.formState.errors.category_id?.message}
+                        >
+                           {({ id, describedBy, invalid }) => (
+                              <select
+                                 id={id}
+                                 aria-describedby={describedBy}
+                                 aria-invalid={invalid}
+                                 {...infoForm.register("category_id")}
+                                 className={"flex min-h-12 w-full rounded-md border bg-background px-3 py-2 text-base " + (invalid ? "border-destructive" : "border-input")}
+                              >
+                                 <option value="" disabled>Selecciona una categoría</option>
+                                 {categories.map(cat => (
+                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                 ))}
+                              </select>
+                           )}
+                        </FormField>
                      </div>
 
-                     <div className="space-y-2 bg-primary/5 p-4 rounded-xl border border-primary/10">
-                        <Label htmlFor="google_maps_url" className="font-bold text-primary">Google Maps URL</Label>
-                        <Input
+                     <FormField
+                        id="description"
+                        label="Descripción"
+                        description="Qué vendes y qué te distingue. Con 2 o 3 líneas basta; aparece debajo del nombre en tu perfil."
+                        error={infoForm.formState.errors.description?.message}
+                     >
+                        {({ id, describedBy, invalid }) => (
+                           <Textarea
+                              id={id}
+                              rows={3}
+                              aria-describedby={describedBy}
+                              aria-invalid={invalid}
+                              {...infoForm.register("description")}
+                              placeholder="Pizzas a la leña y pastas caseras. Entregamos a domicilio en el centro."
+                           />
+                        )}
+                     </FormField>
+
+                     <div className="grid grid-cols-1 gap-6 border-t border-border pt-6 md:grid-cols-2">
+                        <FormField
+                           id="phone"
+                           label="Teléfono de WhatsApp"
+                           description={'Con clave de país y sin el signo "+". Para México: 52 seguido de los 10 dígitos.'}
+                           error={infoForm.formState.errors.phone?.message}
+                        >
+                           {({ id, describedBy, invalid }) => (
+                              <Input
+                                 id={id}
+                                 type="tel"
+                                 inputMode="numeric"
+                                 aria-describedby={describedBy}
+                                 aria-invalid={invalid}
+                                 {...infoForm.register("phone")}
+                                 placeholder="52 771 234 5678"
+                                 className={invalid ? "border-destructive" : ""}
+                              />
+                           )}
+                        </FormField>
+
+                        <FormField
+                           id="address"
+                           label="Dirección"
+                           description="Calle, número y colonia."
+                           error={infoForm.formState.errors.address?.message}
+                        >
+                           {({ id, describedBy, invalid }) => (
+                              <Input
+                                 id={id}
+                                 aria-describedby={describedBy}
+                                 aria-invalid={invalid}
+                                 {...infoForm.register("address")}
+                                 placeholder="Calle Francia #30, Centro"
+                                 className={invalid ? "border-destructive" : ""}
+                              />
+                           )}
+                        </FormField>
+                     </div>
+
+                     <div className="rounded-lg border border-border bg-muted/40 p-4">
+                        <FormField
                            id="google_maps_url"
-                           {...infoForm.register("google_maps_url")}
-                           className="bg-background border-primary/20"
-                           placeholder="https://maps.app.goo.gl/..."
-                        />
-                        <p className="text-[10px] text-muted-foreground">Pega el link de compartir para que los clientes lleguen fácilmente.</p>
+                           label="Enlace de Google Maps"
+                           description="Abre tu negocio en Google Maps, pulsa Compartir y pega aquí el enlace. Con esto tus clientes llegan con un toque."
+                           error={infoForm.formState.errors.google_maps_url?.message}
+                        >
+                           {({ id, describedBy, invalid }) => (
+                              <Input
+                                 id={id}
+                                 type="url"
+                                 inputMode="url"
+                                 aria-describedby={describedBy}
+                                 aria-invalid={invalid}
+                                 {...infoForm.register("google_maps_url")}
+                                 placeholder="https://maps.app.goo.gl/..."
+                                 className={invalid ? "border-destructive" : ""}
+                              />
+                           )}
+                        </FormField>
                      </div>
 
                      <div className="md:hidden pt-4">
@@ -241,7 +283,7 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
          {/* 1.5. GALERÍA DE IMÁGENES SECTION */}
          <section className="space-y-6">
             <div className="flex items-center gap-2 px-1">
-               <div className="w-1.5 h-6 bg-yellow-500 rounded-full shadow-sm shadow-yellow-500/20" />
+               <div className="w-1.5 h-6 bg-yellow-500 rounded-lg shadow-sm shadow-yellow-500/20" />
                <h2 className="text-xl font-bold tracking-tight">Galería de Imágenes</h2>
             </div>
 
@@ -259,7 +301,7 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
          {/* 2. HORARIOS DE ATENCIÓN SECTION */}
          <section className="space-y-6">
             <div className="flex items-center gap-2 px-1">
-               <div className="w-1.5 h-6 bg-accent rounded-full" />
+               <div className="w-1.5 h-6 bg-accent rounded-lg" />
                <h2 className="text-xl font-bold tracking-tight">Horario de Atención</h2>
             </div>
 
@@ -288,7 +330,7 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
                                  />
                                  <Label
                                     htmlFor={`is_closed_${index}`}
-                                    className="block w-12 h-6 bg-muted rounded-full cursor-pointer transition-colors peer-checked:bg-red-500 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-6"
+                                    className="block w-12 h-6 bg-muted rounded-lg cursor-pointer transition-colors peer-checked:bg-red-500 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-lg after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-6"
                                  />
                               </div>
                               <Label
@@ -298,7 +340,7 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
                                  {DAYS_ES[index]}
                               </Label>
                               {isClosed && (
-                                 <span className="text-[10px] font-bold uppercase tracking-widest bg-red-100 text-red-600 px-2 py-0.5 rounded-full border border-red-200">
+                                 <span className="text-xs font-bold uppercase tracking-widest bg-red-100 text-red-600 px-2 py-0.5 rounded-lg border border-red-200">
                                     Cerrado
                                  </span>
                               )}
@@ -308,22 +350,22 @@ export function BusinessSettingsForm({ business, categories, id }: BusinessSetti
 
                            <div className={`flex items-center gap-3 transition-all duration-300 ${isClosed ? 'opacity-30 pointer-events-none blur-[1px]' : 'opacity-100'}`}>
                               <div className="flex flex-col gap-1">
-                                 <span className="text-[9px] font-black uppercase text-muted-foreground tracking-tighter">Apertura</span>
+                                 <span className="text-xs font-black uppercase text-muted-foreground tracking-tighter">Apertura</span>
                                  <Input
                                     type="time"
                                     step={60}
                                     {...scheduleForm.register(`schedules.${index}.opens_at` as const)}
-                                    className="h-10 w-32 md:w-36 font-mono text-base border-border/60 bg-background/30 rounded-xl"
+                                    className="min-h-12 w-32 md:w-36 font-mono text-base border-border/60 bg-background/30 rounded-xl"
                                  />
                               </div>
                               <div className="h-0.5 w-3 bg-muted mt-5" />
                               <div className="flex flex-col gap-1">
-                                 <span className="text-[9px] font-black uppercase text-muted-foreground tracking-tighter">Cierre</span>
+                                 <span className="text-xs font-black uppercase text-muted-foreground tracking-tighter">Cierre</span>
                                  <Input
                                     type="time"
                                     step={60}
                                     {...scheduleForm.register(`schedules.${index}.closes_at` as const)}
-                                    className="h-10 w-32 md:w-36 font-mono text-base border-border/60 bg-background/30 rounded-xl"
+                                    className="min-h-12 w-32 md:w-36 font-mono text-base border-border/60 bg-background/30 rounded-xl"
                                  />
                               </div>
                            </div>

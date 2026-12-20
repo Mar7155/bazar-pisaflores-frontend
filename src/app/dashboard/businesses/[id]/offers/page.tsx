@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Store, ArrowLeft, Plus, Flame, Clock, Trash2, StopCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getBusinessById, getBusinessOffers } from "@/lib/api";
+import { getOwnerBusinessesById, getBusinessOffers } from "@/lib/api";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeleteOfferButton } from "@/components/delete-offer-button";
 import { FlashOfferCard } from "@/components/dashboard/flash-offer-card";
@@ -14,7 +14,7 @@ export default async function DashboardBusinessOffersPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const business = await getBusinessById(id);
+  const business = await getOwnerBusinessesById(id);
 
   if (!business) {
     notFound();
@@ -27,7 +27,7 @@ export default async function DashboardBusinessOffersPage({
   return (
     <div className="flex flex-col gap-8 animate-fade-in">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild className="rounded-full">
+        <Button variant="ghost" size="icon" asChild className="rounded-lg">
           <Link href={`/dashboard/businesses/${business.id}`}>
             <ArrowLeft className="w-5 h-5 text-muted-foreground hover:text-foreground" />
           </Link>

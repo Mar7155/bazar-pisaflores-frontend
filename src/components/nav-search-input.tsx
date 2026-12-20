@@ -58,7 +58,7 @@ function SearchInputContent({
         placeholder={placeholder}
         defaultValue={searchParams.get("q") ?? ""}
         className={cn(
-          "rounded-full bg-muted/50 border border-transparent",
+          "rounded-lg bg-muted/50 border border-transparent",
           "focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20",
           "outline-none transition-all text-sm",
           size === "sm" ? "pl-10 pr-4 py-2 w-64" : "pl-10 pr-4 py-3 w-full text-base"
@@ -85,7 +85,7 @@ function SearchInputFallback({ className, placeholder = "Buscar...", size = "sm"
         placeholder={placeholder}
         disabled
         className={cn(
-          "rounded-full bg-muted/50 border border-transparent",
+          "rounded-lg bg-muted/50 border border-transparent",
           "outline-none text-sm",
           size === "sm" ? "pl-10 pr-4 py-2 w-64" : "pl-10 pr-4 py-3 w-full text-base"
         )}

@@ -6,26 +6,29 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 ## Matriz Global de Características por Prioridad
 
-| Característica / Módulo | Prioridad | Capa Impactada | Complejidad | Dolor que Resuelve |
-| :--- | :---: | :--- | :---: | :--- |
-| Cambio de Tonalidad (Verde → Rosado) | 🔴 Inmediata | Frontend (Estilos) | Baja | Identidad de marca propia fuera de WhatsApp |
-| Botón "Ir Atrás" en Perfil de Negocio | 🔴 Inmediata | Frontend (UX) | Baja | Pérdida de contexto al navegar por perfiles |
-| Mensajes Predeterminados de Venta | 🔴 Inmediata | Frontend (Integración) | Baja | Agiliza el cierre de venta directo en WhatsApp |
-| Íconos Dinámicos en Categorías | 🟡 Alta | Fullstack (DB + UI) | Baja-Media | Falta de distinción visual entre rubros comerciales |
-| Buscador Interno en Perfil de Negocio | 🟡 Alta | Fullstack (Filtros) | Baja-Media | Evita scroll masivo en catálogos de más de 10 productos |
-| Optimización de Fetch (Paginación 10/10) | 🟡 Alta | Fullstack (Perf) | Media | Sobrecarga de memoria en Lambda y renderizado cliente |
-| Página Global de Productos (Fair Exposure) | 🟡 Alta | Fullstack (Core) | Media-Alta | Monopolio visual en el feed; da exposición equitativa |
-| Mapa de Negocios e Interfaz Pull-up | 🟢 Media | Fullstack (Geo) | Alta | Sustituye el constante "¿Dónde entregas?" |
-| Pizarra de Intercambio de Liquidez | 🟢 Media | Módulo Nuevo (P2P) | Media | Elimina la saturación de solicitudes de efectivo/transfer |
-| Tablón de Avisos Comunitarios | 🔵 Baja / Fase 2 | Módulo Nuevo (Feed) | Baja-Media | Descongestiona el grupo de reportes de vialidad/luz |
-| Directorio de Servicios y Oficios | 🔵 Baja / Fase 2 | Módulo Nuevo | Media | Centraliza fontaneros, taxis y médicos (Sección Amarilla) |
-| Módulo de Viajes y Encomiendas | 🔵 Baja / Fase 3 | Módulo Nuevo | Media-Alta | Organiza envíos/viajes (Pachuca, CDMX, Huejutla) |
+Estado verificado contra el código el 2026-12-18.
+
+| Característica / Módulo | Estado | Prioridad | Capa Impactada | Dolor que Resuelve |
+| :--- | :---: | :---: | :--- | :--- |
+| Cambio de Tonalidad (Verde → Rosado) | ✅ Hecho | 🔴 Inmediata | Frontend (Estilos) | Identidad de marca propia fuera de WhatsApp |
+| Botón "Ir Atrás" en Perfil de Negocio | ✅ Hecho | 🔴 Inmediata | Frontend (UX) | Pérdida de contexto al navegar por perfiles |
+| Mensajes Predeterminados de Venta | ✅ Hecho | 🔴 Inmediata | Frontend (Integración) | Agiliza el cierre de venta directo en WhatsApp |
+| Buscador Interno en Perfil de Negocio | ✅ Hecho | 🟡 Alta | Fullstack (Filtros) | Evita scroll masivo en catálogos grandes |
+| Optimización de Fetch (Paginación 10/10) | ✅ Hecho | 🟡 Alta | Fullstack (Perf) | Sobrecarga de memoria en Lambda y cliente |
+| Página Global de Productos (Fair Exposure) | ✅ Hecho | 🟡 Alta | Fullstack (Core) | Monopolio visual en el feed |
+| Mapa de Negocios | ✅ Hecho | 🟢 Media | Fullstack (Geo) | Sustituye el constante "¿Dónde entregas?" |
+| Módulo de Viajes y Encomiendas | ✅ Hecho | 🔵 Fase 3 | Módulo Nuevo | Organiza envíos/viajes (Pachuca, CDMX, Huejutla) |
+| Íconos Dinámicos en Categorías | ⬜ Pendiente | 🟡 Alta | Fullstack (DB + UI) | Falta de distinción visual entre rubros |
+| Pizarra de Intercambio de Liquidez | ⬜ Pendiente | 🟢 Media | Módulo Nuevo (P2P) | Saturación de solicitudes de efectivo/transfer |
+| Tablón de Avisos Comunitarios | ⬜ Pendiente | 🔵 Fase 2 | Módulo Nuevo (Feed) | Descongestiona reportes de vialidad/luz |
+| Directorio de Servicios y Oficios | ⬜ Pendiente | 🔵 Fase 2 | Módulo Nuevo | Centraliza fontaneros, taxis y médicos |
+| Pulido de UX/UI (contraste, navbar, accesibilidad) | 🚧 En curso | 🔴 Inmediata | Frontend | Legibilidad y consistencia tras el cambio de paleta |
 
 ---
 
 ## 🔴 Prioridad Inmediata — Quick Wins & Identidad Visual
 
-### 1.1 Cambio de Tonalidad del Tema (Verde → Rosado)
+### ~~1.1 Cambio de Tonalidad del Tema (Verde → Rosado)~~ ✅ Implementado
 
 **Descripción:** Modificar el Design System de la aplicación para cambiar el color acento verde por un tono rosado moderno, diferenciando la app visualmente de la UI tradicional de WhatsApp.
 
@@ -34,7 +37,7 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 ---
 
-### 1.2 Botón "Ir Atrás" en el Directorio / Perfil de un Negocio
+### ~~1.2 Botón "Ir Atrás" en el Directorio / Perfil de un Negocio~~ ✅ Implementado
 
 **Descripción:** Implementar un botón persistente de retorno en la vista pública de negocios (`/businesses/:id`) para que el usuario pueda regresar al directorio exacto o búsqueda previa sin perder sus filtros.
 
@@ -43,7 +46,7 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 ---
 
-### 1.3 Mejora de Mensajes Predeterminados — Botón "Pedir por WhatsApp"
+### ~~1.3 Mejora de Mensajes Predeterminados — Botón "Pedir por WhatsApp"~~ ✅ Implementado
 
 **Descripción:** Formatear dinámicamente el string de la API de WhatsApp para incluir de manera limpia el nombre del producto, el precio y un saludo automatizado.
 
@@ -80,7 +83,7 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 ---
 
-### 2.3 Optimización Global de Fetch (Paginación 10 en 10)
+### ~~2.3 Optimización Global de Fetch (Paginación 10 en 10)~~ ✅ Implementado
 
 **Descripción:** Restringir la carga de registros a un máximo de 10 elementos por página en todas las vistas públicas de listados y en el Dashboard de Owners para inventarios grandes.
 
@@ -92,7 +95,7 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 ---
 
-### 2.4 Página Global de Productos — Marketplace Variado y Equitativo
+### ~~2.4 Página Global de Productos — Marketplace Variado y Equitativo~~ ✅ Implementado
 
 **Descripción:** Nueva página pública (`/products`) que consolida el inventario completo de la plataforma en un catálogo unificado con paginación de 20 en 20.
 
@@ -100,15 +103,15 @@ Este documento establece la planeación, clasificación y diseño técnico de la
 
 **Especificación técnica:**
 
-- Agregar soporte en `GET /products/all` para recibir un query param `seed` opcional.
-- En la query SQL de PostgreSQL, usar `setseed(seed)` + `ORDER BY random()` para mantener consistencia durante la paginación de una misma sesión.
-- Añadir un botón **"Recargar / Mezclar"** en la interfaz para regenerar una nueva semilla aleatoria e invalidar el caché de TanStack Query.
+- `GET /products/all` recibe un query param `seed` opcional.
+- **Corrección respecto al plan original:** se descartó `setseed()` + `ORDER BY random()` porque `setseed` modifica el estado de la conexión y rompía el pool de RDS. La implementación usa `hashtext(p.id::text || seed)`, que es determinista por sesión sin estado global.
+- El botón **"Mezclar catálogo"** regenera la semilla y la persiste en la URL.
 
 ---
 
 ## 🟢 Prioridad Media — Geolocalización & Módulos Transaccionales
 
-### 3.1 Mapa de Negocios e Interfaz Pull-up
+### ~~3.1 Mapa de Negocios~~ ✅ Implementado (la interfaz pull-up quedó como popup)
 
 **Descripción:** Vista geográfica de la economía local. Una página `/map` renderizará un mapa interactivo con marcadores (pins) de cada negocio activo.
 
@@ -158,7 +161,7 @@ CREATE TABLE liquidity_posts (
 
 ---
 
-### 4.3 Módulo de Viajes y Encomiendas (Carpooling de Carga)
+### ~~4.3 Módulo de Viajes y Encomiendas (Carpooling de Carga)~~ ✅ Implementado
 
 **Descripción:** Módulo de coordinación logística local. Los conductores publican sus salidas programadas a ciudades vecinas, detallando cupos para pasajeros o capacidad para recolección de paquetería externa.
 

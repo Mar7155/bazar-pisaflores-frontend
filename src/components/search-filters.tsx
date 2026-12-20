@@ -53,7 +53,7 @@ export function CategoryFilter({
       <Button
         variant={currentCategory === "all" ? "default" : "secondary"}
         size="sm"
-        className="shrink-0 rounded-full"
+        className="shrink-0 rounded-lg"
         asChild
       >
         <Link href={buildCategoryUrl(basePath, "all", query)}>{allLabel}</Link>
@@ -63,7 +63,7 @@ export function CategoryFilter({
           key={cat.id}
           variant={currentCategory === cat.id ? "default" : "secondary"}
           size="sm"
-          className="shrink-0 rounded-full"
+          className="shrink-0 rounded-lg"
           asChild
         >
           <Link href={buildCategoryUrl(basePath, cat.id, query)}>{cat.name}</Link>
@@ -107,7 +107,7 @@ export function SearchBar({
         name="q"
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="w-full pl-10 pr-4 py-2.5 rounded-full bg-card border border-border shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
+        className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-card border border-border shadow-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
       />
       <button
         type="submit"

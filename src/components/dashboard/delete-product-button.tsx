@@ -66,7 +66,7 @@ export function DeleteProductButton({ businessId, productId, productName }: Dele
             variant="outline"
             onClick={() => setIsOpen(false)}
             disabled={isDeleting}
-            className="rounded-xl font-bold h-11"
+            className="rounded-xl font-bold min-h-12"
           >
             Cancelar
           </Button>
@@ -74,7 +74,7 @@ export function DeleteProductButton({ businessId, productId, productName }: Dele
             variant="destructive"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="gap-2 rounded-xl font-bold h-11 shadow-lg shadow-red-500/20"
+            className="gap-2 rounded-xl font-bold min-h-12 shadow-lg shadow-red-500/20"
           >
             {isDeleting ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Eliminando...</>

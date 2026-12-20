@@ -11,7 +11,7 @@ import { createFlashOfferAction } from "@/actions/mutations";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateTimePicker } from "@/components/date-time-picker";
@@ -75,55 +75,68 @@ export default function NewFlashOfferPage({
             <CardDescription>Hazla atractiva y clara para tus compradores.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="title">
-                Título de la promoción <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="title"
-                placeholder="Ej. Pizza Familiar a Mitad de Precio"
-                {...register("title")}
-                className={errors.title ? "border-destructive" : ""}
-              />
-              {errors.title && (
-                <p className="text-sm text-destructive">{errors.title.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">
-                Descripción / Términos <span className="text-destructive">*</span>
-              </Label>
-              <Textarea
-                id="description"
-                placeholder="Añade las condiciones, ¿cómo aplica?, el ¿por qué?, etc."
-                {...register("description")}
-              />
-              {errors.description && (
-                <p className="text-sm text-destructive">{errors.description.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="discount_pct">
-                Porcentaje de Descuento (%)
-              </Label>
-              <div className="relative w-1/2">
+            <FormField
+              id="title"
+              label="Título de la promoción"
+              required
+              description="Qué ofreces y con cuánto descuento, en pocas palabras. Es lo único que se lee en la tarjeta de ofertas."
+              error={errors.title?.message}
+            >
+              {({ id, describedBy, invalid }) => (
                 <Input
-                  id="discount_pct"
-                  type="number"
-                  min="1"
-                  max="100"
-                  placeholder="20"
-                  {...register("discount_pct")}
-                  className={`pl-9 text-lg font-bold ${errors.discount_pct ? "border-destructive" : ""}`}
+                  id={id}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid}
+                  placeholder="Pizza familiar a mitad de precio"
+                  {...register("title")}
+                  className={invalid ? "border-destructive" : ""}
                 />
-                <Percent className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-              </div>
-              {errors.discount_pct && (
-                <p className="text-sm text-destructive">{errors.discount_pct.message}</p>
               )}
-            </div>
+            </FormField>
+
+            <FormField
+              id="description"
+              label="Condiciones"
+              required
+              description="Qué incluye y qué no: horarios, mínimo de compra, si aplica a domicilio. Escribir esto aquí te evita discusiones en el mostrador."
+              error={errors.description?.message}
+            >
+              {({ id, describedBy, invalid }) => (
+                <Textarea
+                  id={id}
+                  rows={3}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid}
+                  placeholder="Válido solo para consumo en el local. No aplica con otras promociones."
+                  {...register("description")}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="discount_pct"
+              label="Porcentaje de descuento"
+              description="Un número del 1 al 100. Se muestra como una insignia sobre la oferta."
+              error={errors.discount_pct?.message}
+            >
+              {({ id, describedBy, invalid }) => (
+                <div className="relative w-40">
+                  <Input
+                    id={id}
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max="100"
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid}
+                    placeholder="20"
+                    {...register("discount_pct")}
+                    className={"pl-9 text-lg font-bold " + (invalid ? "border-destructive" : "")}
+                  />
+                  <Percent className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                </div>
+              )}
+            </FormField>
           </CardContent>
         </Card>
 
@@ -134,39 +147,45 @@ export default function NewFlashOfferPage({
             <CardDescription>Define la urgencia exacta de la promoción.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col sm:flex-row gap-4">
-            {/* Fecha de inicio */}
-            <div className="space-y-2 flex-1">
-              <Label htmlFor="starts_at">
-                Inicia el <span className="text-destructive">*</span>
-              </Label>
-              <DateTimePicker
-                id="starts_at"
-                value={startsAtField.value}
-                onChange={startsAtField.onChange}
-                placeholder="Fecha y hora de inicio"
-                className={errors.starts_at ? "border-destructive" : ""}
-              />
-              {errors.starts_at && (
-                <p className="text-sm text-destructive">{errors.starts_at.message}</p>
+            <FormField
+              id="starts_at"
+              label="Empieza"
+              required
+              className="flex-1"
+              description="Desde cuándo se puede aprovechar. Puede ser hoy mismo."
+              error={errors.starts_at?.message}
+            >
+              {({ id, describedBy, invalid }) => (
+                <DateTimePicker
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={startsAtField.value}
+                  onChange={startsAtField.onChange}
+                  placeholder="Día y hora de inicio"
+                  className={invalid ? "border-destructive" : ""}
+                />
               )}
-            </div>
+            </FormField>
 
-            {/* Fecha de fin */}
-            <div className="space-y-2 flex-1">
-              <Label htmlFor="expires_at">
-                Termina el <span className="text-destructive">*</span>
-              </Label>
-              <DateTimePicker
-                id="expires_at"
-                value={expiresAtField.value}
-                onChange={expiresAtField.onChange}
-                placeholder="Fecha y hora de fin"
-                className={errors.expires_at ? "border-destructive" : ""}
-              />
-              {errors.expires_at && (
-                <p className="text-sm text-destructive">{errors.expires_at.message}</p>
+            <FormField
+              id="expires_at"
+              label="Termina"
+              required
+              className="flex-1"
+              description="Cuándo deja de aplicar. La cuenta regresiva que ven los clientes sale de esta fecha."
+              error={errors.expires_at?.message}
+            >
+              {({ id, describedBy, invalid }) => (
+                <DateTimePicker
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={expiresAtField.value}
+                  onChange={expiresAtField.onChange}
+                  placeholder="Día y hora de fin"
+                  className={invalid ? "border-destructive" : ""}
+                />
               )}
-            </div>
+            </FormField>
           </CardContent>
         </Card>
 
